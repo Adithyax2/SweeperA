@@ -1,0 +1,53 @@
+# Builds SafeSweep's .dmg on one of GitHub's Mac computers.
+# It runs by itself after each upload to GitHub, or by hand:
+#   Actions tab > "Build the .dmg" > Run workflow.
+# The finished .dmg is under "Artifacts" at the bottom of the run's page.
+name: Build the .dmg
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-dmg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the files
+        uses: actions/checkout@v5
+
+      - name: Show the Mac and Swift versions
+        run: |
+          sw_vers
+          uname -m
+          xcrun swiftc --version
+
+      - name: Run the safety tests (a fake Mac inside a sandbox folder)
+        run: bash tests/run-tests.sh
+
+      - name: Build the app and the .dmg
+        run: |
+          for try in 1 2; do
+            if bash make-dmg.sh; then exit 0; fi
+            echo "Try $try did not work. Trying once more in 15 seconds..."
+            rm -rf dist
+            sleep 15
+          done
+          exit 1
+
+      - name: Upload the .dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: SafeSweep-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

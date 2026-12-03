@@ -1,0 +1,250 @@
+# SafeSweep
+
+A careful cleaner for your Mac. It finds caches, logs, old installers and leftovers of deleted apps, **shows you the list and the size first**, lets you untick anything, asks you to confirm, and then **moves everything to the Trash** (never deletes it for good). Changed your mind? **Undo** puts it all back.
+
+It does the same jobs as Mole (a free, open-source Mac cleaner), but it is written from scratch and built to be safer. See FEATURES.md for the full list of Mole's commands and what SafeSweep does with each.
+
+> **Status: not tried on a real Mac yet.** It was built and tested on a Windows PC, inside a fake "Mac" sandbox (111 automatic tests, all pass), and the app window was clicked through in a browser against that fake Mac. The parts that need a real Mac have never run: the app's small Mac program has **never been compiled**, and Finder, passwords and permissions have never been used. Please follow **"How to test it safely"** below before you trust it with real cleaning.
+
+---
+
+## Do you even need SafeSweep? (honest answer)
+
+**For your own Mac only:** maybe not. Mole is free, popular and well looked after. If you are happy typing in Terminal, install it and always run `mo clean --dry-run` first (that shows what it would delete without deleting). The catch: Mole's Clean, Purge and Installer commands **delete for good**. There is no Trash and no undo.
+
+**SafeSweep makes sense if you want:**
+- **Trash + Undo** instead of permanent delete.
+- **An app with windows and buttons**, not only Terminal.
+- **Something to sell.** You can't sell Mole under its name, and selling a changed copy of Mole means it must stay open (GPL). SafeSweep is your own code. See LICENSE-NOTES.md.
+- **Extra care for video work:** Premiere, After Effects, DaVinci Resolve, Final Cut Pro and browser caches are skipped while those apps are open.
+
+**Terminal tool or Mac app?** For you: **the app.** SafeSweep is both. One engine (the `safesweep` file) does all the work and all the safety checks. You can use it from Terminal, or open the **SafeSweep app**: one dark-blue window with tabs at the top (Clean, Apps, Optimize, Analyze, Status, Undo), a big **Scan my Mac** button, tick lists and a disk map. The window is a web page (`ui/app.html`) shown by a very small Mac program (`app/main.swift`). That program only passes your clicks to the engine; it can't move or delete anything by itself. You build the app once on your Mac with `bash make-app.sh` (it needs Apple's free Command Line Tools; see Install).
+
+---
+
+## What SafeSweep promises
+
+- **Shows first, asks always.** Every command shows what it found and how much space that is. Nothing moves until you confirm. In Terminal you must type the word `yes`. In the app you must click the action button in the question window (for example **Move to Trash**).
+- **Preview mode is ON at the start.** The app only *shows* what it would do until you turn preview mode off (the yellow **Preview mode** button at the top right of the window; it asks first).
+- **Trash, not delete.** Everything goes to one folder in your Trash per run, named like `SafeSweep 2026-12-02 14.30.05`. Things from an external drive go to that drive's own Trash.
+- **Undo.** Every run's moved items can be put back where they were (the few exceptions are listed under "The Trash, Undo and Empty Trash" below).
+- **Hands off your stuff.** Clean never touches your Documents, Photos, Mail, Keychains or password managers. Skips anything belonging to an app that is open right now. Never follows shortcuts (symlinks). Never touches macOS's own system databases.
+- **Asks before using your password.** In Clean and Uninstall, items that need the administrator password start **unticked**. A few Optimize tasks need it too: they say "needs your password" in their name. When the password is needed, macOS asks in its own window. Cancel, and those items are simply skipped.
+- **Your own "never touch" list** (Protected list).
+- The only thing that frees space for good is **Empty Trash**, and only after you confirm it (in Terminal: type `yes`). It empties only SafeSweep's own Trash folders, not the rest of your Trash.
+
+---
+
+## Install (on your Mac)
+
+1. Copy the whole `SafeSweep` folder to your Mac (for example into Downloads).
+2. Open **Terminal** (press Cmd + Space, type `Terminal`, press Return).
+3. **Get Apple's Command Line Tools** (free, once; needed to build the app window). Type this and press Return:
+
+   ```
+   xcode-select --install
+   ```
+
+   A small Apple window opens: click **Install** and wait until it says it's done (it downloads about 1 GB). If Terminal says they are *already installed*, that's fine: go on.
+4. Type `cd ` (with a space after it), drag the SafeSweep folder into the Terminal window, and press Return.
+5. Type this and press Return:
+
+   ```
+   bash install.sh
+   ```
+
+6. Answer the two questions with `yes` or `no`:
+   - **Add to PATH?** Say `yes` if you want to type `safesweep` in Terminal. It adds 3 lines to a settings file called `~/.zshrc` and keeps a backup of the old one first.
+   - **Make the app?** Say `yes` to get **SafeSweep** in your Applications folder (or in the Applications folder inside your home folder, if the main one isn't writable). This builds the app window (it takes about a minute). Without the Command Line Tools it makes a simpler app instead, which asks everything in small standard Mac pop-up windows.
+
+The installer needs no password and deletes nothing (an older SafeSweep app goes to the Trash). Run it again any time to update SafeSweep.
+
+Just want the app, without installing anything else? Run `bash make-app.sh` instead. It makes `build/SafeSweep.app` inside the SafeSweep folder; double-click it there, or drag it to Applications.
+
+Got SafeSweep as a `.dmg` instead? Double-click it and drag SafeSweep onto **Applications**. (To make that .dmg yourself, see "Make a .dmg to sell" below.)
+
+### The first time you open the app
+
+- Because the installer builds the app on your own Mac, you should **not** see the "unidentified developer" warning. If you do: right-click the app, choose **Open**, then **Open** again.
+- macOS may ask **"SafeSweep wants access to control Finder"**. Click **OK**. SafeSweep uses Finder to move a few hard items to the Trash and for Empty Trash.
+- macOS may ask for access to **Downloads**, **Desktop** or **Documents** (for example when looking for old installers). Click **Allow**. If you click **Don't Allow**, SafeSweep just skips those folders.
+- **Full Disk Access (optional).** macOS hides some cache folders (for example Safari's and some sandboxed apps') even from cleaners. Without Full Disk Access, SafeSweep skips them and the Clean tab shows a note with a **Give it Full Disk Access** link that opens the right page of System Settings. There, turn on SafeSweep (or click **+** and choose it), then quit and reopen SafeSweep. If you use it from Terminal, give Terminal the access instead. You can leave this off.
+
+---
+
+## Using the app
+
+Double-click **SafeSweep**. One window opens, with tabs at the top. The yellow **Preview mode** button at the top right shows that preview mode is on.
+
+| Tab | What it does |
+|---|---|
+| **Clean** | Press **Scan my Mac**. It finds caches, logs, temporary files and leftovers that apps make again by themselves, and shows them in groups with sizes. Untick what you want to keep, then press the button at the bottom. Under the Scan button, **Installer files** finds old `.dmg`, `.pkg` and `.zip` installers in Downloads, Desktop and similar places (files from the last day, and files in Documents, start unticked; a `.dmg` is not always an installer, so check the list), and **Build folders** finds big rebuildable folders in coding projects, like `node_modules` (not useful if you don't code). |
+| **Apps** | Your apps (sort them by size, name or last use), with the ones that are open right now marked. Tick apps to uninstall: SafeSweep lists each app plus its settings, caches and helpers, and you can untick any of those. Safari, Finder, System Settings, App Store and macOS's built-in apps are never offered. Apple apps you downloaded yourself (iMovie, GarageBand, Final Cut Pro) can be removed, so pick carefully. |
+| **Optimize** | Small repairs: refreshes Finder previews and the DNS cache, clears damaged settings files, shrinks some system databases, can rebuild Spotlight. Shows a tick list first. Anything it removes goes to the Trash; tasks that say "needs your password" ask for it in macOS's own window. |
+| **Analyze** | A map of what fills your disk, biggest first. Double-click a folder to go inside. Pick something to **Show in Finder** or **Move to Trash** (it asks first; protected things can't be moved). **Old downloads** and **Big files** make tick lists of those. |
+| **Status** | CPU, memory, disk and battery at a glance, plus the busiest apps. Updates every few seconds. Changes nothing. |
+| **Undo** | Every past run. **Put back** moves a run's items back where they were. **Empty SafeSweep's Trash folders…** frees the space for real: it lists the folders and sizes first, and only empties SafeSweep's own folders. |
+| **Preview mode** button | While preview is ON (the default), nothing is moved to the Trash, deleted or changed: every button only shows what it would do. (Put back still works, because it only puts things back.) Click it to turn preview OFF; it asks you first. Click again to turn it back ON. |
+
+A few extras are only in Terminal for now: History, cleaning an external drive, the Protected list, Purge's project folders, Touch ID for Terminal, Slim apps, Tab completion, Update and Remove SafeSweep. (The simpler pop-up app, made when the Command Line Tools are missing, has them under **More...**.)
+
+## Using it from Terminal
+
+If you said `yes` to PATH, open a **new** Terminal window and type `safesweep`. Otherwise type `~/.local/bin/safesweep`.
+
+| Type this | What happens |
+|---|---|
+| `safesweep` | Opens SafeSweep's menu in Terminal (it also has the extras listed above). |
+| `safesweep clean --dry-run` | Shows what Clean would move. **Changes nothing.** The full list is saved to `~/Library/Logs/SafeSweep/last-preview.txt`. |
+| `safesweep clean` | Shows the list, you untick, type `yes`, and it moves to the Trash. |
+| `safesweep clean --external /Volumes/MyDrive` | Removes hidden Mac clutter (`.DS_Store`, `._` files, `.TemporaryItems`) from an external drive. Your footage and project files are never touched. |
+| `safesweep uninstall "App Name"` | Uninstalls one app (or leave the name out to choose from a list). |
+| `safesweep installer` / `purge` / `analyze` / `status` / `optimize` | Same as the menu items above. |
+| `safesweep undo --last` | Puts back everything the last run moved. |
+| `safesweep history` | What SafeSweep moved, and when. |
+| `safesweep empty-trash` | Empties SafeSweep's own Trash folders (asks for `yes`). |
+| `safesweep protect` | Your "never touch" list. |
+| `safesweep help` | All commands. Add `--help` to any command for details, e.g. `safesweep clean --help`. |
+
+Add `--dry-run` (or `-n`) to **any** command to preview it without changing anything.
+
+---
+
+## The Trash, Undo and Empty Trash
+
+- Each run makes **one** folder in your Trash, for example `SafeSweep 2026-12-02 14.30.05`. Inside, `Home` holds things from your home folder and `Computer` holds things from the rest of the Mac. So it is easy to see what came from where.
+- **Undo** reads a list SafeSweep saved during that run and moves each item back. It never overwrites a file that is already there again.
+- If a run had to ask **Finder** to move something (rare), Undo can't move that one back. Open the Trash, find it, right-click, **Put Back**.
+- Undo can't reverse **Slim**: the slimmed app now sits where the original was. To go back, drag the slimmed app to the Trash, then open that run's `SafeSweep <date>` folder in the Trash and drag the original app back to Applications.
+- Undo can't reverse **Optimize's** refreshes (DNS cache, Spotlight, and so on) or its database shrinking. For each database it shrinks, Optimize first puts an untouched copy in that run's Trash folder.
+- Moving to the Trash doesn't free space yet. That's on purpose: you can check your apps still work first. When happy, use **Empty Trash** in SafeSweep (only its own folders: it lists them and their size first) or Finder's Empty Trash (everything).
+- SafeSweep's Empty Trash only empties folders in your main Trash. Things it moved from an **external drive** sit in that drive's own Trash; Finder's Empty Trash empties those.
+
+## The Protected list
+
+Things on this list are never shown and never touched, in the app window too. Open it in Terminal with `safesweep protect`. You can add a folder or a name (for example an app's cache you want to keep). It is a plain text file at `~/Library/Application Support/SafeSweep/protected.txt`.
+
+---
+
+## How to test it safely on your Mac
+
+Do these in order. Stop at any step that looks wrong and send me (or whoever helps you) what you saw.
+
+1. **Have a backup.** Let Time Machine finish a backup first. (Good habit before any cleaner.)
+2. **Run the test kit** (uses a fake Mac in a temporary folder; it can't touch your real files):
+
+   ```
+   bash tests/run-tests.sh
+   ```
+
+   It should end with `Result: 111 passed, 0 failed.` On a real Mac, this also checks the Mac's own versions of the basic tools, which the Windows run couldn't.
+3. **Install** (see above). If building the app fails, copy everything Terminal printed and send it to whoever helps you: the small Mac program has never been compiled before, so a first-time fix may be needed. Nothing on your Mac is changed when the build fails.
+4. **Preview a clean** (changes nothing):
+
+   ```
+   ~/.local/bin/safesweep clean --dry-run
+   ```
+
+   Read the list. Does anything look like your work? If yes, **stop** and add it to the Protected list (`~/.local/bin/safesweep protect`). Then open `~/Library/Logs/SafeSweep/last-preview.txt` to see every single file.
+5. **Open the app.** Check the yellow **Preview mode** button is at the top right. Press **Scan my Mac**, look at the groups, press the button at the bottom. A "Preview finished" message should appear and nothing should move (check the Trash). Click through the other tabs too: Apps, Optimize (press its button: it only shows the tasks), Analyze, Status, Undo.
+6. **A small real clean.** Click the **Preview mode** button and confirm, to turn preview **OFF**. In Clean, press **Scan my Mac**, untick everything except one harmless group (for example "Saved window states" or a browser cache with that browser closed), press the button at the bottom and confirm.
+7. Open the **Trash**: you should see a `SafeSweep <date>` folder with those items. Use your Mac normally for a day.
+8. **Try Undo:** in the **Undo** tab, press **Put back** on that run (or type `safesweep undo --last` in Terminal). The items should be back and the Trash folder gone.
+9. Only after all that, use it for real. Keep **Empty SafeSweep's Trash folders** for later, when you are sure everything works.
+
+---
+
+## What was tested, and what wasn't
+
+**Tested for real (on Windows, in a fake-Mac sandbox, 111 automatic checks, all pass):**
+- A preview (`--dry-run`) changes nothing. Answering "no" changes nothing.
+- A real clean moves only what was ticked, into one `SafeSweep <date>` folder in the Trash, and **Undo** puts it all back.
+- Caches of apps that are open (Chrome in the test) are skipped. The Protected list, password manager caches, Keychains, Mail and Documents are never touched.
+- Installers: old `.dmg` moved, a fresh `.pkg` kept, an old `.dmg` in Documents kept (unticked). Purge: a real project's `node_modules` moved, a look-alike folder with no project kept.
+- Uninstall moves the app and its leftovers. Safari (an Apple app) is never offered.
+- Empty Trash first lists SafeSweep's folders and their size, only works after typing exactly `yes`, and only empties SafeSweep's folders (your own things in the Trash stay).
+- Remove SafeSweep and Tab completion change nothing while previewing.
+- External drive cleaning removes `.DS_Store`/`._` clutter and keeps the real video files.
+- The app menu starts in preview mode.
+- Optimize preview, Touch ID status, History, Analyze, Status and the app list all run without errors.
+- A safety guard refuses to touch anything outside the sandbox.
+- The installer, on a fake Mac: copies the program, adds the PATH line only once (with a backup), and refuses to run on a non-Mac.
+- `make-dmg.sh`, on a fake Mac with stand-in Mac tools: puts the app, an Applications shortcut and Read Me First.txt (with the version filled in) in the .dmg, turns `icon.png` into all 10 icon sizes, moves an older .dmg to the Trash, and stops cleanly, making nothing, when something fails or when it's not on a Mac.
+- **The app's engine side (38 of the 111 checks):** every request the window sends (scan, apply, uninstall, analyze, status, undo, empty Trash, and so on) answers in the right form. Nothing moves without the window's confirm step. Preview mode blocks moves even then. Only the ticked groups move. An old or reused scan list is refused. Odd file names (quotes, tabs, accents) come through correctly.
+- **The app window (`ui/app.html`), clicked through in a browser** against the real engine on a fake Mac: scan, preview, a real move and Undo; uninstalling an app (and an open app being skipped); Optimize's list; Analyze's disk map, going into folders and moving one; Old downloads; Status; emptying SafeSweep's Trash folders. It was also checked at the app's real window size.
+- `make-app.sh`, `make-dmg.sh` and `install.sh` with stand-in Mac tools (31 checks): the app gets both Mac types (Apple Silicon and Intel), the engine and the page, a valid settings file and your icon; an older build goes to the Trash; without the Command Line Tools they explain how to get them (and `install.sh` makes the simpler app instead); a build error stops everything and keeps the last good app.
+
+**Not tested (needs a real Mac):**
+- **The app's small Mac program (`app/main.swift`) has never been compiled or run.** It was written carefully but no Swift compiler was available here. The window itself, the title bar colour, app icons in the Apps tab, the menus, and the "SafeSweep is still working" question when you quit during a move have never been seen on a Mac.
+- The simpler pop-up app (`osacompile`), its windows and buttons, the "control Finder" prompt.
+- Making the real .dmg with the real Mac tools (`hdiutil`, `sips`, `iconutil`), your icon showing up, and the warning buyers see.
+- Moving to the real macOS Trash, Finder's "Put Back", and drives' own Trash folders.
+- Anything that asks for the administrator password, Touch ID, Optimize's real repairs, Slim, and the live Status numbers.
+- macOS permissions (Full Disk Access and the Downloads/Documents prompts).
+- The real list of cache folders on your Mac: the folder locations come from Mole's research and Apple/app conventions, but a real Mac will show what is actually found.
+- Apple Silicon-only parts and specific macOS versions.
+
+---
+
+## Remove SafeSweep
+
+In Terminal: `safesweep remove` (or, if you only have the app, `/Applications/SafeSweep.app/Contents/Resources/safesweep remove`). Turn preview mode OFF first; with preview ON it only shows what it would remove. It moves the app, the program, its settings and logs to the Trash, and takes its 3 lines back out of `~/.zshrc`. Your earlier SafeSweep Trash folders stay until you empty the Trash.
+
+## What's in this folder
+
+| File | What it is |
+|---|---|
+| `safesweep` | The engine: one script that does all the work and all the safety checks. The app and Terminal both use it. |
+| `ui/app.html` | The app window (tabs, Scan button, tick lists, disk map). It goes inside the app. |
+| `app/main.swift` | The small Mac program that shows the window and passes your clicks to the engine. |
+| `make-app.sh` | Builds `build/SafeSweep.app` on your Mac (needs Apple's free Command Line Tools). |
+| `install.sh` | The installer, for your own Mac. |
+| `make-dmg.sh` | Makes `dist/SafeSweep-<version>.dmg` to sell (run it on your Mac). |
+| `dmg-read-me.txt` | The "Read Me First" text that goes inside the .dmg. Edit it freely. |
+| `icon.png` | Not there yet. Add your 1024 x 1024 icon here (optional). |
+| `build/`, `dist/` | Made by `make-app.sh` and `make-dmg.sh`: the finished app and .dmg. |
+| `.github/workflows/build-dmg.yml` | Tells GitHub's Mac computers how to test SafeSweep and make the .dmg (see "Or let GitHub make the .dmg"). |
+| `.gitignore`, `.gitattributes` | Settings for GitHub: skip `build/` and `dist/`, and keep Mac-style line endings. |
+| `tests/run-tests.sh` | The safe test kit (fake Mac in a temporary folder). |
+| `tests/fake-mac.sh` | Builds that fake Mac (used by the test kit and the window test). |
+| `tests/ui-dev-server.py` | Shows the app window in a normal web browser, connected to the engine running on a fake Mac (for trying the window on any computer: `python3 tests/ui-dev-server.py`, then open http://127.0.0.1:8765). Your real files are never used. |
+| `ui/prototype.html` | The first design sketch of the window, with sample numbers only. Kept for reference. |
+| `FEATURES.md` | Every Mole command and option in plain English, and what SafeSweep does with each. |
+| `LICENSE-NOTES.md` | Mole's license, what it means for selling SafeSweep, and the credit text. |
+| `README.md` | This file. |
+
+## Selling it
+
+Short version: you can sell SafeSweep on Gumroad. It contains no Mole code. Don't use the name "Mole" or its logo in the product name, title or ads. Before selling: check the name "SafeSweep" isn't taken, pick a license, and test on your Mac (above). Details and a ready credit text: LICENSE-NOTES.md.
+
+## Make a .dmg to sell
+
+A `.dmg` is the file Mac users expect to download: they open it and drag the app to Applications. It can only be made on a Mac, so `make-dmg.sh` does it there for you.
+
+0. **Command Line Tools.** `make-dmg.sh` builds the app with `make-app.sh`, so it needs Apple's free Command Line Tools (see Install, step 3). If they are missing, it tells you.
+1. **Your icon (optional).** Save a square **1024 x 1024 PNG** as `icon.png` in the SafeSweep folder. The script turns it into a Mac icon. Without it, the app gets macOS's plain standard app icon.
+2. **The buyer's note (optional).** Open `dmg-read-me.txt` in TextEdit and add your Gumroad link or support email. It becomes **Read Me First.txt** inside the .dmg. Leave `{{VERSION}}` as it is: the script fills in the version number.
+3. **Make it.** In Terminal, in the SafeSweep folder, type `bash make-dmg.sh` and press Return.
+4. You get `dist/SafeSweep-1.0.0.dmg` inside the SafeSweep folder. **That is the file you upload to Gumroad.**
+
+Before you upload it, try it like a buyer: double-click the .dmg, drag SafeSweep onto **Applications**, open it. Running the script again makes a fresh .dmg; the old one goes to the Trash.
+
+**The "Apple could not verify SafeSweep" warning.** Your buyers will see this the first time they open the app, because the app is not *notarized* (checked and stamped by Apple). It is safe to open, and **Read Me First.txt** tells them how: **System Settings > Privacy & Security > Open Anyway**. Say this on your Gumroad page too. To make the warning go away completely, you need Apple's Developer Program ($99 a year) to sign and notarize the app. `make-dmg.sh` doesn't do that yet; it can be added later. You won't see the warning on your own Mac, because you built the app there. To see what buyers see, download the .dmg from your Gumroad page once.
+
+**A new version.** Change the number in the line `SS_VERSION="1.0.0"` near the top of the `safesweep` file, then run `bash make-dmg.sh` again. The .dmg name follows the number.
+
+A buyer who installs from the .dmg gets the app. They can still use the Terminal commands by typing `/Applications/SafeSweep.app/Contents/Resources/safesweep`.
+
+### Or let GitHub make the .dmg (no Mac Terminal needed)
+
+This folder is also a **private** GitHub repository. Each time a change is uploaded to it, one of GitHub's Mac computers runs the safety tests and then `make-dmg.sh` (the file `.github/workflows/build-dmg.yml` tells it how).
+
+- **To get the .dmg:** on github.com, open the repository, click **Actions**, then the newest green run. Scroll down to **Artifacts** and click **SafeSweep-dmg**. You get a .zip with the .dmg inside.
+- **To build again without changing anything:** go to **Actions**, click **Build the .dmg**, then **Run workflow**.
+- **A red run** means a test or the build failed: nothing was made. Click the run to see why.
+- Mac build time on private repositories comes out of GitHub's free monthly minutes, and each run uses some of them. Your plan's limits are under GitHub **Settings > Billing**.
+- The same "Apple could not verify SafeSweep" warning applies: the GitHub build is not notarized either.
+
+## Credits
+
+SafeSweep is an independent app. It is not made by, approved by, or connected to the Mole project. Thanks to Mole by tw93 (github.com/tw93/Mole, GPL-3.0), whose open-source code we studied to learn where macOS apps keep their caches. SafeSweep contains no Mole code.
