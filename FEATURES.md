@@ -74,7 +74,7 @@ SweeperA is our own cleaner. We wrote it from scratch and copied no Mole code. I
 **What it deletes / changes.** Nothing by itself. Once you pick an item, the menu closes and that command runs. The menu also checks online for a new Mole version in the background (once a day).
 
 **In SweeperA: changed.** Type `sweepera` (Terminal menu), or open the SweeperA app (one window with tabs).
-- The app window's sections (in the sidebar): Clean (with Installer files and Build folders), Apps (uninstall), Optimize, Analyze (with Old downloads and Big files), Status, Undo (with Empty SweeperA's Trash folders). A Preview mode switch sits at the bottom of the sidebar. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
+- The app window's sections (in the sidebar): Clean (with Installer files and Build folders), Apps (uninstall, with a Drag apps here box and a Leftovers of deleted apps card), Optimize, Analyze (with Old downloads and Big files), Files (every file sorted by type), Status, Undo (with Empty SweeperA's Trash folders). A Light / Dark / Auto switch and the Preview mode switch sit at the bottom of the sidebar. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
 - Terminal menu: Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, Turn preview mode on/off, More...
 - More... menu: History, Undo, Clean an external drive, Protected list, Project folders for Purge, Touch ID, Slim (experimental), Tab completion, Update, Remove SweeperA, Help.
 - Preview mode is ON the first time. While it is on, commands only show what they would do. Turning it off asks you to confirm. It stays off until you turn it on again.
@@ -285,6 +285,7 @@ In SweeperA:
 - "Leftovers of deleted apps": caches, logs and saved window states, 30+ days unchanged, up to 100 of each kind. All start unticked. SweeperA asks Spotlight first whether the app still exists somewhere. If it can't read every installed app, it guesses nothing.
 - Claude's virtual machines: same rule (7+ days, Claude Desktop gone).
 - "Background services of deleted apps": password, unticked. Services of security, VPN and company-management tools, Homebrew and a few others are never offered.
+- **New in the app: a card on the Apps tab.** It looks for these leftovers by itself and asks "Do you want to delete them too?". On that card it also looks at settings files, app data folders and web data named after the app (like `com.maker.app`), and lists them one row per app maker. Same rules: unticked, 30+ days unchanged, never files of an app you still have.
 
 Left out in SweeperA:
 - ORP-07 (admin helper programs): they run with full system rights. Too risky to judge by name.
@@ -365,6 +366,7 @@ In SweeperA: no notes are printed. Use `sweepera analyze` ("Big files") for larg
 - Not done: Homebrew (it prints a tip to run `brew uninstall --cask` yourself), force-quitting, Dock, login items, stopping background helpers, plug-ins, the list of refused security products.
 - Tip: background helpers you moved to the Trash may keep running until you restart the Mac.
 - **New in SweeperA (not in Mole): drag an app onto the window or the Dock icon** (or Open With > SweeperA). The Apps tab shows just that app with the files above and asks first. Apps outside the list work too when they sit in your home folder (for example in Downloads). Refused: Apple's apps and SweeperA itself, apps inside another app or inside `~/Library`, apps already in the Trash, apps outside Applications and your home folder (other drives, disk images), and open apps.
+- **New in SweeperA: the + button and the Drag apps here box** below the app list. Drop an app on the box, or press + to pick apps in Finder's Open window. Same checks as dragging.
 
 ---
 
@@ -433,6 +435,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 - If the item is a whole library (Photos, Final Cut Pro, Music...), it warns you first. Moving a library moves everything in it.
 - Your never-touch list and protected list still apply. Items inside Documents, Movies and other main folders can be moved; the main folders themselves can't.
 - No `--json`.
+- **New in the app: the Files tab.** Every file in your home folder (or a folder you choose), sorted by type: video, audio, images, projects (Premiere Pro, After Effects, DaVinci Resolve, Photoshop, Illustrator and 50 more kinds), documents, archives, and unknown & previews (render previews, peak files, conformed audio, proxies, media cache, auto-saves, backups, temporary files, unfinished downloads, unknown types). Shows size, created and modified dates, and a picture of each file. Sort by size, modified, created or type, either way round. Tick files to move them to the Trash together (one Undo for all). It only looks until you press the button and confirm. Hidden files, `~/Library`, the Trash, apps and coding folders are left out; each type lists its 300 biggest files.
 
 ---
 

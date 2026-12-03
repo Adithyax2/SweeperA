@@ -11,6 +11,8 @@
 // =============================================================================
 import Cocoa
 import WebKit
+import UniformTypeIdentifiers
+import QuickLookThumbnailing
 
 /// The requests the page may send (the first word after "sweepera api").
 /// Anything else is refused before the script is even started.
@@ -18,6 +20,7 @@ let allowedRequests: Set<String> = [
     "info", "set-preview", "scan", "apply", "trash-path", "apps",
     "optimize-list", "optimize-run", "analyze", "status", "runs", "undo",
     "trash-folders", "empty-trash", "reveal", "open-trash", "open-preview-list", "open-fda",
+    "files", "trash-files",
 ]
 
 /// "#f5f5f7" -> a colour (used to match the window to the page while it loads).
@@ -31,21 +34,29 @@ func colorFromHex(_ hex: String) -> NSColor? {
                    alpha: 1.0)
 }
 
-/// An app's icon as a small PNG picture the page can show.
-func appIconDataURL(_ path: String) -> String? {
-    guard path.hasPrefix("/"), path.hasSuffix(".app"), FileManager.default.fileExists(atPath: path) else { return nil }
-    let icon = NSWorkspace.shared.icon(forFile: path)
-    let px = 64
-    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
+/// A picture as a small square PNG the page can show (the whole picture fits inside).
+func pngDataURL(_ image: NSImage, px: Int) -> String? {
+    guard px > 0, image.size.width > 0, image.size.height > 0,
+          let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
     rep.size = NSSize(width: px, height: px)
+    let side = CGFloat(px)
+    let scale = min(side / image.size.width, side / image.size.height)
+    let w = image.size.width * scale, h = image.size.height * scale
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    icon.draw(in: NSRect(x: 0, y: 0, width: px, height: px), from: NSRect.zero, operation: .copy, fraction: 1.0)
+    image.draw(in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h),
+               from: NSRect.zero, operation: .sourceOver, fraction: 1.0)
     NSGraphicsContext.restoreGraphicsState()
     guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
     return "data:image/png;base64," + png.base64EncodedString()
+}
+
+/// An app's icon as a small PNG picture the page can show.
+func appIconDataURL(_ path: String) -> String? {
+    guard path.hasPrefix("/"), path.hasSuffix(".app"), FileManager.default.fileExists(atPath: path) else { return nil }
+    return pngDataURL(NSWorkspace.shared.icon(forFile: path), px: 64)
 }
 
 /// The top 52 points of the window work as its title bar: drag to move it,
@@ -170,14 +181,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard FileManager.default.fileExists(atPath: page.path),
               FileManager.default.fileExists(atPath: enginePath) else { return fatalProblem() }
 
-        // Only for automatic screenshots:  open SweeperA.app --args -SweeperALook dark
-        // Normally the look simply follows your Mac (light or dark).
-        if let look = UserDefaults.standard.string(forKey: "SweeperALook"), look == "dark" || look == "light" {
-            NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua)
-        }
+        // Light, Dark, or Auto (follows your Mac): chosen at the bottom of the sidebar.
+        applyTheme()
 
         // Apple-style window: the page fills it, under a see-through title bar.
-        // Light or dark follows your Mac's setting (System Settings > Appearance).
+        // Light or dark follows the theme above (Auto = your Mac's setting).
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 680),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
@@ -268,6 +276,89 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         return okToStopWhileBusy() ? .terminateNow : .terminateCancel
     }
 
+    // MARK: Theme: Light, Dark, or Auto (follows the Mac)
+
+    /// Only for automatic screenshots:  open SweeperA.app --args -SweeperALook dark
+    var screenshotLook: String? {
+        let look = UserDefaults.standard.string(forKey: "SweeperALook")
+        return (look == "dark" || look == "light") ? look : nil
+    }
+
+    func applyTheme() {
+        let look = screenshotLook ?? UserDefaults.standard.string(forKey: "SweeperATheme") ?? "auto"
+        switch look {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil   // follow System Settings > Appearance
+        }
+    }
+
+    /// "light", "dark" or "auto" saves the choice; "get" only reads it.
+    func setTheme(_ choice: String) -> String {
+        if choice == "light" || choice == "dark" || choice == "auto" {
+            UserDefaults.standard.set(choice, forKey: "SweeperATheme")
+            applyTheme()
+        }
+        // While a screenshot look is forced, the page just follows the window.
+        if screenshotLook != nil { return "auto" }
+        let saved = UserDefaults.standard.string(forKey: "SweeperATheme") ?? "auto"
+        return (saved == "light" || saved == "dark") ? saved : "auto"
+    }
+
+    // MARK: Choosing apps or a folder with the "+" and "Choose Folder" buttons
+
+    /// Shows Apple's Open panel. It only gives the page the paths you chose:
+    /// the page then shows what goes with them and asks before anything moves.
+    func pick(_ what: String, replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let window = window, what == "apps" || what == "folder" else {
+            return replyHandler(nil, "SweeperA refused this request.")
+        }
+        let panel = NSOpenPanel()
+        panel.canCreateDirectories = false
+        panel.resolvesAliases = true
+        panel.prompt = "Choose"
+        if what == "apps" {
+            panel.message = "Choose the apps to uninstall. Nothing moves until you say so."
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = true
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        } else {
+            panel.message = "Choose a folder. SweeperA only looks at it and sorts the files by type."
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
+        }
+        panel.beginSheetModal(for: window) { result in
+            let paths = result == .OK ? panel.urls.map { $0.standardizedFileURL.path } : []
+            replyHandler(paths, nil)
+        }
+    }
+
+    // MARK: Small previews of files (Quick Look), for the Files tab
+
+    /// A Quick Look thumbnail of a file (a frame of a video, a page of a PDF,
+    /// a picture), or its Finder icon when there is none. Only reads the file.
+    func thumbnail(_ path: String, replyHandler: @escaping (Any?, String?) -> Void) {
+        guard path.hasPrefix("/"), path.utf8.count <= 4096, FileManager.default.fileExists(atPath: path) else {
+            return replyHandler(nil, nil)
+        }
+        let points: CGFloat = 48
+        let scale = window?.backingScaleFactor ?? 2
+        let px = Int(points * scale)
+        let request = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: path),
+                                                   size: CGSize(width: points, height: points),
+                                                   scale: scale, representationTypes: .all)
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
+            DispatchQueue.main.async {
+                let image = rep?.nsImage ?? NSWorkspace.shared.icon(forFile: path)
+                replyHandler(pngDataURL(image, px: px), nil)
+            }
+        }
+    }
+
     // MARK: Menus (About, Hide, Quit, Copy and Paste, Window)
 
     func buildMenus() {
@@ -345,7 +436,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     ///   open SweeperA.app --args -SweeperAStartTab status
     /// opens that tab. Every tab only looks until you click something.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        let tabs: Set<String> = ["clean", "apps", "optimize", "analyze", "status", "undo"]
+        let tabs: Set<String> = ["clean", "apps", "files", "optimize", "analyze", "status", "undo"]
         if let tab = UserDefaults.standard.string(forKey: "SweeperAStartTab"), tabs.contains(tab) {
             webView.evaluateJavaScript("showTab('\(tab)')", completionHandler: nil)
         }
@@ -408,10 +499,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if let path = body["icon"] as? String {
             return replyHandler(appIconDataURL(path), nil)
         }
+        if let path = body["thumb"] as? String {
+            return thumbnail(path, replyHandler: replyHandler)
+        }
+        if let what = body["pick"] as? String {
+            return pick(what, replyHandler: replyHandler)
+        }
+        if let choice = body["theme"] as? String {
+            return replyHandler(setTheme(choice), nil)
+        }
 
-        guard let list = body["args"] as? [Any], !list.isEmpty, list.count <= 64,
+        // Up to 1000 words (many files can be moved at once), 256 KB in all.
+        guard let list = body["args"] as? [Any], !list.isEmpty, list.count <= 1000,
               let args = list as? [String],
               args.allSatisfy({ $0.utf8.count <= 4096 && !$0.contains("\u{0}") }),
+              args.reduce(0, { $0 + $1.utf8.count }) <= 262_144,
               allowedRequests.contains(args[0]) else {
             return replyHandler(nil, "SweeperA refused this request.")
         }

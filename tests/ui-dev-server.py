@@ -56,6 +56,20 @@ mkbig "$H/Movies/Exports/brand-film-draft.mov" 3500000
 mkbig "$H/Movies/Proxies/A001_C003.mov" 2500000
 mkbig "$H/Pictures/Shoots/2026-10/raw-0001.cr3" 900000
 mkbig "$H/Documents/Client work/brochure.indd" 400000
+# Sample work files for the Files page (one of each kind, plus editor leftovers).
+mkbig "$H/Movies/Client Reels/Reel 2026.prproj" 1800000
+mkbig "$H/Movies/Client Reels/Adobe Premiere Pro Auto-Save/Reel 2026--12-01_10-31-07.prproj" 1700000; old "$H/Movies/Client Reels/Adobe Premiere Pro Auto-Save/Reel 2026--12-01_10-31-07.prproj"
+mkbig "$H/Movies/Client Reels/Peak Files/interview_A.mov 48000.pek" 640000
+mkbig "$H/Movies/Client Reels/Title Motion.aep" 2300000
+mkbig "$H/Movies/Client Reels/Grade v2.drp" 350000
+mkbig "$H/Movies/Client Reels/Adobe Premiere Pro Video Previews/Reel.PRV/Rendered - 1.mov" 3200000
+mkbig "$H/Music/Score/main-theme.wav" 4100000
+mkbig "$H/Music/Score/voice-over take 3.mp3" 1300000
+mkbig "$H/Pictures/Brand/logo-final.ai" 780000
+mkbig "$H/Pictures/Brand/poster.png" 520000
+mkbig "$H/Documents/Invoices/Invoice 0042.pdf" 95000
+mkbig "$H/Documents/old-backup.bak" 210000; old "$H/Documents/old-backup.bak"
+mkbig "$H/Documents/mystery-file" 64000
 mkbig "$H/Library/Caches/com.example.bigcache/blob" 1500000
 mkbig "$H/Library/Application Support/Adobe/Common/Media Cache Files/clip2.cfa" 2200000
 mkbig "$H/Downloads/old-plugin-installer.dmg" 1200000; old "$H/Downloads/old-plugin-installer.dmg"
@@ -148,8 +162,9 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             req = json.loads(self.rfile.read(min(length, 1_000_000)) or b"{}")
             args = req.get("args")
-            if not isinstance(args, list) or not args or len(args) > 64 or \
-                    not all(isinstance(a, str) and len(a) <= 4096 for a in args):
+            if not isinstance(args, list) or not args or len(args) > 1000 or \
+                    not all(isinstance(a, str) and len(a) <= 4096 for a in args) or \
+                    sum(len(a.encode()) for a in args) > 262144:
                 raise ValueError("bad request")
         except Exception as e:  # noqa: BLE001
             return self.send(400, json.dumps({"code": 2, "out": "", "err": str(e)}), "application/json")

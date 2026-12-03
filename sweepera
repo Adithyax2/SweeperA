@@ -685,6 +685,7 @@ CAND_SEQ=0
 CAND_BASE=0          # Clean sets this per section, so groups keep Mole's section order
 SKIP_PROTECTED=0
 SKIP_RUNNING=""
+ORPHANS_UNSURE=0     # 1 = not every installed app could be read, so no leftovers were guessed
 
 cand_reset() { : > "$CAND"; CAND_SEQ=0; SKIP_PROTECTED=0; SKIP_RUNNING=""; ps_refresh; }
 
@@ -2803,31 +2804,54 @@ clean_vendor_protected() {   # name
     return 1
 }
 
+# The name to show for files a deleted app left behind: "com.goneapp.main" -> "Goneapp".
+orphan_vendor() {   # bundle id
+    printf '%s\n' "$1" | awk -F. '{
+        v = (NF >= 3 ? $2 : $NF)
+        if (NF >= 4 && (v == "github" || v == "gitlab" || v == "sourceforge" || v == "googlecode")) v = $3
+        if (v == "") v = $0
+        print toupper(substr(v, 1, 1)) substr(v, 2) }'
+}
+
 # Leftovers of deleted apps (Mole's "App leftovers"). All start unticked.
-clean_gen_orphans() {   # section label on
-    local sec="$1" lab="$2" on="$3" f n id prog
+# byapp=1 (the Apps page): one row per app maker, and it also looks at settings files,
+# app data folders and web data that are named after the app (like com.maker.app).
+clean_gen_orphans() {   # section label on [byapp]
+    local sec="$1" lab="$2" on="$3" byapp="${4:-0}" f n id prog l
     if ! clean_installed_ids > "$SS_TMP/installed-ids.txt"; then
         debug "could not read every installed app, so no leftovers are guessed"
+        ORPHANS_UNSURE=1
         return 0
     fi
     : > "$SS_TMP/gen-orph.txt"
     for n in com org net io; do
         ss_glob "$HOME/Library/Caches/$n.*" | head -n 100
         ss_glob "$HOME/Library/Logs/$n.*" | head -n 100
+        if [ "$byapp" = "1" ]; then
+            ss_glob "$HOME/Library/Application Support/$n.*" | head -n 100
+            ss_glob "$HOME/Library/Preferences/$n.*.plist" | head -n 300
+            ss_glob "$HOME/Library/HTTPStorages/$n.*" | head -n 100
+            ss_glob "$HOME/Library/WebKit/$n.*" | head -n 100
+            ss_glob "$HOME/Library/Cookies/$n.*.binarycookies" | head -n 100
+        fi
     done >> "$SS_TMP/gen-orph.txt"
     ss_glob "$HOME/Library/Saved Application State/*.savedState" | head -n 100 >> "$SS_TMP/gen-orph.txt"
     while IFS= read -r f; do
         [ -L "$f" ] && continue
         cand_has "$f" && continue                     # already offered by another row
-        id=$(basename "$f"); id=${id%.savedState}
+        id=$(basename "$f"); id=${id%.savedState}; id=${id%.binarycookies}; id=${id%.plist}
         clean_is_orphan "$id" "$f" || continue
-        clean_add "$sec" "$lab" "$f" "$on"
+        l="$lab"
+        [ "$byapp" = "1" ] && l=$(orphan_vendor "$id")
+        clean_add "$sec" "$l" "$f" "$on"
     done < "$SS_TMP/gen-orph.txt"
     # Claude Desktop's workspace VMs, when Claude Desktop is gone.
     if ! clean_id_installed "com.anthropic.claudefordesktop" && ! app_running "Claude"; then
         ss_glob "$HOME/Library/Application Support/Claude/vm_bundles/*.bundle" > "$SS_TMP/gen-orph2.txt"
+        l="$lab"
+        [ "$byapp" = "1" ] && l="Claude"
         while IFS= read -r f; do
-            older_than_days "$f" 7 && clean_add "$sec" "$lab" "$f" "$on"
+            older_than_days "$f" 7 && clean_add "$sec" "$l" "$f" "$on"
         done < "$SS_TMP/gen-orph2.txt"
     fi
     # Background services (in /Library) whose program was deleted. Need your password.
@@ -2846,7 +2870,9 @@ clean_gen_orphans() {   # section label on
             *) continue ;;
         esac
         [ -e "$SYS$prog" ] && continue
-        clean_add "$sec" "Background services of deleted apps (needs your password)" "$f" 0 1
+        l="Background services of deleted apps (needs your password)"
+        [ "$byapp" = "1" ] && l=$(orphan_vendor "$n")
+        clean_add "$sec" "$l" "$f" 0 1
     done < "$SS_TMP/gen-orph3.txt"
 }
 
@@ -3851,7 +3877,7 @@ api_set_preview() {   # on|off
 
 api_kind_cmd() {   # list kind -> the command name used in the history and in Undo
     case "$1" in
-        clean | installer | purge | uninstall) printf '%s\n' "$1" ;;
+        clean | installer | purge | uninstall | leftovers) printf '%s\n' "$1" ;;
         old-downloads | big-files) printf 'analyze\n' ;;
         *) return 1 ;;
     esac
@@ -3915,6 +3941,14 @@ api_scan() {   # kind [app paths, for uninstall]
             done
             cand_finalize
             api_scan_out uninstall ;;
+        leftovers)
+            # Files left behind by apps you deleted earlier (one row per app maker, all unticked).
+            cand_reset
+            clean_prepare
+            clean_gen_orphans "Leftovers of deleted apps" "Leftovers of deleted apps" 0 1
+            [ "$ORPHANS_UNSURE" = "1" ] && api_note "SweeperA could not read every installed app, so it did not guess any leftovers. Giving SweeperA Full Disk Access can help."
+            cand_finalize
+            api_scan_out leftovers ;;
         *) api_fail "Unknown scan: $kind" ;;
     esac
 }
@@ -3944,18 +3978,117 @@ api_apply() {   # kind group-ids (like 1,2,5)
     [ "$DRY_RUN" = "1" ] || rm -f "$dir/candidates.tsv" "$dir/groups.tsv" "$dir/meta.tsv"   # one scan, one clean
 }
 
-# Analyze: move one file or folder to the Trash (or preview it).
-api_trash_path() {   # path
-    local p="${1:-}"
-    case "$p" in /*) ;; *) api_fail "Please give a full path." ;; esac
-    [ -e "$p" ] || [ -L "$p" ] || api_fail "It is not there any more."
+# Analyze (one item) and the Files page (one or more): move them to the Trash (or preview it).
+# Every path gets the same checks as everything else; ones SweeperA won't move are left out.
+api_trash_path() {   # cmd path [path...]
+    local cmd="$1" p n=0 one=0
+    shift
+    [ $# -gt 0 ] || api_fail "Please give a full path."
+    [ $# -eq 1 ] && one=1
     cand_reset
-    if ! cand_add "Analyze" "$(basename "$p")" "$p" 1; then
-        api_fail "SweeperA won't move this one. It is an important system or personal folder, it is on your protected list, or it is empty."
-    fi
+    for p in "$@"; do
+        case "$p" in /*) ;; *) api_fail "Please give a full path." ;; esac
+        if [ ! -e "$p" ] && [ ! -L "$p" ]; then
+            [ "$one" = "1" ] && api_fail "It is not there any more."
+            api_note "Not there any more: $(pretty_path "$p")"
+            continue
+        fi
+        if ! cand_add "$( [ "$cmd" = "files" ] && echo Files || echo Analyze )" "$(basename "$p")" "$p" 1; then
+            [ "$one" = "1" ] && api_fail "SweeperA won't move this one. It is an important system or personal folder, it is on your protected list, or it is empty."
+            api_note "Left out (SweeperA won't move it): $(pretty_path "$p")"
+            continue
+        fi
+        n=$((n + 1))
+        is_library_package "$p" && api_note "$(basename "$p") is a whole library used by an app (Photos, Final Cut Pro, Music...). Everything inside it goes to the Trash."
+    done
+    [ "$n" -gt 0 ] || api_fail "SweeperA won't move any of these: they are gone, important, on your protected list, or empty."
     cand_finalize
-    is_library_package "$p" && api_note "This is a whole library used by an app (Photos, Final Cut Pro, Music...). Everything inside it goes to the Trash."
-    review_and_trash "analyze" "Move to Trash" || api_fail "Stopped. Nothing was changed."
+    review_and_trash "$cmd" "Move to Trash" || api_fail "Stopped. Nothing was changed."
+}
+
+# ---- Files page: every file in a folder, sorted by type ----------------------
+# Kinds: video, audio, image, project (Premiere Pro, After Effects, DaVinci Resolve,
+# Photoshop, Illustrator, Final Cut Pro...), document, archive, and other (preview
+# files, peak files, auto-saves and unknown types). Only looks: nothing changes.
+if stat -c %Y / > /dev/null 2>&1; then
+    files_stat() { xargs -0 stat --printf '%s\t%W\t%Y\t%A\t%n\n' 2> /dev/null; }
+else
+    files_stat() { xargs -0 stat -f '%z%t%B%t%m%t%Sp%t%N' 2> /dev/null; }
+fi
+FILES_PER_KIND=300   # the biggest ones of each kind are listed (the totals count all of them)
+
+files_kind_awk='
+BEGIN {
+    n = split("mp4 m4v mov qt avi mkv mxf mts m2ts webm wmv flv f4v mpg mpeg m2v mpe vob 3gp 3g2 r3d braw ari crm insv 360 ogv dv dvr-ms hevc h264 h265 y4m", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "video"
+    n = split("mp3 wav wave aif aiff aifc m4a aac flac ogg oga opus caf wma alac mid midi amr ac3 eac3 dts m4b m4p bwf w64 rf64 snd au", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "audio"
+    n = split("jpg jpeg jpe png gif heic heif tif tiff bmp webp avif svg ico icns exr hdr tga dpx cr2 cr3 crw nef nrw arw srf sr2 dng orf rw2 raf pef srw raw 3fr iiq x3f jxl eps jp2", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "image"
+    n = split("prproj prel ppj aep aepx aet drp drt dra psd psb ai ait indd indt idml aup aup3 sesx fcpbundle fcpxml fcpxmld motn moti moef motr logicx band imovielibrary blend c4d xd fig sketch afdesign afphoto afpub procreate kra xcf lrcat cdr ma mb max skp hip hipnc mogrt veg kdenlive cmproj tscproj screenflow nk comp chproj als flp ptx cpr rpp aaf omf edl", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "project"
+    n = split("pdf doc docx dot dotx pages txt text rtf rtfd md markdown odt ods odp xls xlsx xlsm csv tsv numbers key ppt pptx pps ppsx epub mobi azw3 srt vtt ass ssa sbv scc html htm", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "document"
+    n = split("zip rar 7z tar gz tgz bz2 tbz xz txz zst lz lzma dmg pkg mpkg iso sit sitx cab", a, " ")
+    for (i = 1; i <= n; i++) K[a[i]] = "archive"
+    # Made by editing apps (they can make them again), or left half-done.
+    T["pek"] = "peak"; T["pkf"] = "peak"; T["cfa"] = "conform"; T["ims"] = "cache"; T["mcdb"] = "cache"
+    T["lrv"] = "proxy"; T["thm"] = "preview"; T["bak"] = "backup"; T["tmp"] = "temp"; T["temp"] = "temp"
+    T["part"] = "partial"; T["crdownload"] = "partial"; T["download"] = "partial"; T["partial"] = "partial"; T["autosave"] = "autosave"
+}
+{
+    p = $5; lp = tolower(p); nm = lp; sub(/.*\//, "", nm)
+    e = ""; if (match(nm, /\.[^.\/]+$/)) e = substr(nm, RSTART + 1)
+    c = (e in K) ? K[e] : "other"; g = ""
+    if (e in T) { c = "other"; g = T[e] }
+    else if (lp ~ /auto-save\/|autosave\/|auto save\/|auto-saves\/|autosaves\//) { c = "other"; g = "autosave" }
+    else if (lp ~ /\/peak files\//) { c = "other"; g = "peak" }
+    else if (lp ~ /\.prv\/|preview files\/|video previews\/|audio previews\/|\/render files\/|\/cacheclip\/|media cache/) { c = "other"; g = "preview" }
+    else if (lp ~ /\/proxies\/|\/proxy\/|\/proxymedia\/|\/optimizedmedia\/|\/transcoded media\//) { c = "other"; g = "proxy" }
+    else if (lp ~ /\/project backups\//) { c = "other"; g = "backup" }
+    else if (c == "other") g = (e == "" ? "noext" : "unknown")
+    print $1 "\t" $2 "\t" $3 "\t" c "\t" g "\t" (substr($4, 1, 1) == "d" ? 1 : 0) "\t" p
+}'
+
+api_files() {   # [folder]
+    local dir="${1:-$HOME}" s b m t p list kinds
+    dir=$(expand_home "$dir")
+    [ "$dir" = "/" ] || dir="${dir%/}"
+    case "$dir" in /*) ;; *) api_fail "Please give a full folder path." ;; esac
+    case "$dir" in *"$NL"* | */../* | */.. | */./* | */.) api_fail "That folder name is not allowed." ;; esac
+    [ "$dir" = "/" ] && api_fail "The whole disk is too much at once. Choose your home folder, a folder in it, or a drive."
+    if [ "$SS_TEST" = "1" ]; then
+        case "$dir/" in "$SWEEPERA_TEST_ROOT"/*) ;; *) api_fail "Test mode: that folder is outside the test folder." ;; esac
+    fi
+    [ -d "$dir" ] || api_fail "That folder is not there any more."
+    # Left out: Library (apps' own files), the Trash, hidden files, apps, coding folders, and
+    # whole libraries (Photos, Music). Final Cut Pro, iMovie, Logic and GarageBand projects count as one item.
+    find "$dir" -xdev -mindepth 1 \( -name '.*' -o -name "*$NL*" -o -name "*$TAB*" -o -path "$HOME/Library" -o -path "$HOME/.Trash" \
+        -o -name '*.app' -o -name node_modules -o -name __pycache__ -o -name '*.photoslibrary' -o -name '*.photolibrary' \
+        -o -name '*.musiclibrary' -o -name '*.tvlibrary' -o -name '*.aplibrary' -o -name '*.lrdata' -o -name '*.xcodeproj' \
+        -o -name '*.xcworkspace' -o -name '*.framework' -o -name '*.bundle' -o -name '*.plugin' \) -prune \
+        -o \( -name '*.fcpbundle' -o -name '*.imovielibrary' -o -name '*.logicx' -o -name '*.band' -o -name '*.dra' \
+        -o -name '*.rtfd' -o -name '*.pages' -o -name '*.numbers' -o -name '*.key' -o -name '*.fcpxmld' -o -name '*.motn' \) -prune -print0 \
+        -o -type f -print0 2> /dev/null > "$SS_TMP/files.list"
+    : > "$SS_TMP/files.tsv"; : > "$SS_TMP/files-pk.tsv"
+    if [ -s "$SS_TMP/files.list" ]; then
+        files_stat < "$SS_TMP/files.list" | LC_ALL=C awk -F'\t' -v pk="$SS_TMP/files-pk.tsv" '
+            NF == 5 && $1 ~ /^[0-9]+$/ { t = substr($4, 1, 1); if (t == "d") print > pk; else if (t == "-") print }' > "$SS_TMP/files.tsv"
+    fi
+    # Projects that are folders (like a Final Cut Pro library): their size is everything inside.
+    while IFS="$TAB" read -r s b m t p; do
+        [ -n "$p" ] && printf '%s\t%s\t%s\t%s\t%s\n' "$(($(size_kb "$p") * 1024))" "$b" "$m" "$t" "$p"
+    done < "$SS_TMP/files-pk.tsv" >> "$SS_TMP/files.tsv"
+    LC_ALL=C awk -F'\t' "$files_kind_awk" "$SS_TMP/files.tsv" | LC_ALL=C sort -t "$TAB" -k1,1nr > "$SS_TMP/files-k.tsv"
+    kinds=$(LC_ALL=C awk -F'\t' '{ n[$4]++; s[$4] += $1 }
+        END { split("video audio image project document archive other", o, " ")
+              for (i = 1; i <= 7; i++) printf "%s\"%s\":{\"count\":%d,\"bytes\":%.0f}", (i > 1 ? "," : ""), o[i], n[o[i]], s[o[i]] }' "$SS_TMP/files-k.tsv")
+    list=$(jawk 'c[$4] < max + 0 { c[$4]++
+            b = ($2 ~ /^[0-9]+$/ && $2 > 0) ? $2 : 0
+            o = "{\"p\":" js($7) ",\"s\":" sprintf("%.0f", $1) ",\"b\":" b ",\"m\":" ($3 + 0) ",\"c\":" js($4) ",\"g\":" js($5) ",\"d\":" ($6 == 1 ? "true" : "false") "}"
+            a = a (a != "" ? "," : "") o }
+        END { printf "[%s]", a }' "max=$FILES_PER_KIND" "$SS_TMP/files-k.tsv")
+    api_done "\"dir\":$(jstr "$dir"),\"pretty\":$(jstr "$(pretty_path "$dir")"),\"home\":$(jstr "$HOME"),\"perKind\":$FILES_PER_KIND,\"kinds\":{$kinds},\"files\":$list"
 }
 
 api_apps() {
@@ -4148,7 +4281,9 @@ api_main() {
         set-preview) api_set_preview "$@" ;;
         scan) api_scan "$@" ;;
         apply) api_apply "$@" ;;
-        trash-path) api_trash_path "$@" ;;
+        trash-path) [ $# -le 1 ] || api_fail "Please give one path."; api_trash_path analyze "$@" ;;
+        trash-files) api_trash_path files "$@" ;;
+        files) api_files "$@" ;;
         apps) api_apps ;;
         optimize-list) api_optimize_list ;;
         optimize-run) api_optimize_run "$@" ;;

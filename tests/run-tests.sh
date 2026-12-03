@@ -407,6 +407,49 @@ check "trash-path without --confirmed only previews" 'api_has "\"preview\":true"
 api trash-path "$H/Movies/old-export.mov" --confirmed
 check "trash-path --confirmed moves it to the Trash" 'api_has "\"moved\":1" && in_trash "$H/Movies/old-export.mov"'
 
+# Leftovers of apps deleted earlier (the card on the Apps page).
+mkbig "$L/Caches/com.ghostvendor.ghostapp/c" 6000; oldtree "$L/Caches/com.ghostvendor.ghostapp"
+mkbig "$L/Preferences/com.ghostvendor.ghostapp.plist" 2000; old "$L/Preferences/com.ghostvendor.ghostapp.plist"
+mkapp "Kept Tool" "com.example.kepttool"
+mkbig "$L/Caches/com.example.kepttool/c" 3000; oldtree "$L/Caches/com.example.kepttool"
+api scan leftovers
+check "leftovers finds files of a deleted app, one row per maker, unticked" 'json_valid && api_has "com.ghostvendor.ghostapp.plist" && grep -q "\"label\":\"Ghostvendor\"[^}]*\"on\":false" "$ROOT/api.json"'
+check "leftovers never lists files of an app that is still there" '! api_has "com.example.kepttool"'
+api apply leftovers "$(all_groups)" --confirmed
+check "ticked leftovers go to the Trash" 'api_has "\"moved\":" && in_trash "$L/Caches/com.ghostvendor.ghostapp" && exists "$L/Caches/com.example.kepttool/c"'
+
+# The Files page: every file of a folder, sorted by type.
+W="$H/Work"
+mkbig "$W/clip.mov" 20000
+mkbig "$W/Reel.prproj" 9000
+mkbig "$W/Adobe Premiere Pro Auto-Save/Reel--1.prproj" 8000
+mkbig "$W/Peak Files/a.mov 48000.pek" 7000
+mkbig "$W/song.wav" 6000
+mkbig "$W/notes.pdf" 3000
+mkbig "$W/mystery" 1000
+mkbig "$W/thing.xyz" 1000
+mkbig "$W/.hidden.mov" 1000
+api files "$W"
+check "files sorts a folder by type, as valid JSON" 'json_valid && api_has "\"video\":{\"count\":1," && api_has "\"project\":{\"count\":1," && api_has "\"audio\":{\"count\":1,"'
+check "files marks auto-saves and peak files" 'grep -q "Reel--1.prproj\",[^}]*\"c\":\"other\",\"g\":\"autosave\"" "$ROOT/api.json" && grep -q "48000.pek\",[^}]*\"g\":\"peak\"" "$ROOT/api.json"'
+check "files marks unknown types and names without an extension" 'grep -q "thing.xyz\",[^}]*\"g\":\"unknown\"" "$ROOT/api.json" && grep -q "/mystery\",[^}]*\"g\":\"noext\"" "$ROOT/api.json"'
+check "files gives size and dates, and leaves out hidden files" 'grep -q "clip.mov\",\"s\":20000,\"b\":[0-9]*,\"m\":[1-9][0-9]*," "$ROOT/api.json" && ! api_has ".hidden.mov"'
+check "files lists the biggest first" 'grep -o "\"files\":\[{\"p\":\"[^\"]*\"" "$ROOT/api.json" | grep -q "clip.mov"'
+api files /
+check "files refuses the whole disk" 'api_has "\"ok\":false"'
+api files /etc
+check "files refuses folders outside the sandbox (test mode)" 'api_has "\"ok\":false"'
+api trash-path "$W/song.wav" "$W/notes.pdf"
+check "trash-path never moves two paths at once" 'api_has "\"ok\":false" && exists "$W/song.wav" && exists "$W/notes.pdf"'
+api trash-files "$W/song.wav" "$W/notes.pdf"
+check "trash-files without --confirmed only previews" 'json_valid && api_has "\"preview\":true" && api_has "\"items\":2" && exists "$W/song.wav"'
+api trash-files "$W/song.wav" "$H/Library" "$W/notes.pdf" "$W/gone.txt" --confirmed
+check "trash-files moves the files, leaves out important folders" 'api_has "\"moved\":2" && in_trash "$W/song.wav" && in_trash "$W/notes.pdf" && exists "$H/Library" && api_has "Left out" && api_has "Not there any more"'
+api runs
+RUN=$(grep -o '"name":"[0-9-]*\.tsv"' "$ROOT/api.json" | head -n 1 | sed 's/"name":"//; s/"$//')
+api undo "$RUN" --confirmed
+check "Undo puts the files back" 'exists "$W/song.wav" && exists "$W/notes.pdf"'
+
 api status
 check "status answers with valid JSON" 'json_valid && api_has "\"health\":"'
 api optimize-list
