@@ -24,13 +24,22 @@ jobs:
       - name: Get the files
         uses: actions/checkout@v5
 
-      - name: Show the Mac and Swift versions
+      - name: Show the Mac, bash, awk and Swift versions
         run: |
           sw_vers
           uname -m
+          /bin/bash --version | head -n 1
+          awk --version 2>&1 | head -n 1 || true
           xcrun swiftc --version
 
+      # If a test fails, the app is still built (to find every problem in one go),
+      # but no .dmg is saved and the run ends red.
       - name: Run the safety tests (a fake Mac inside a sandbox folder)
+        id: tests
+        continue-on-error: true
+        env:
+          SAFESWEEP_TEST_BASE: ${{ runner.temp }}
+          KEEP: "1"
         run: bash tests/run-tests.sh
 
       - name: Build the app and the .dmg
@@ -43,7 +52,8 @@ jobs:
           done
           exit 1
 
-      - name: Upload the .dmg
+      - name: Upload the .dmg (only when every safety test passed)
+        if: steps.tests.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: SafeSweep-dmg
@@ -51,3 +61,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+      - name: Save the test sandbox, so a failed test can be looked at
+        if: always() && steps.tests.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-sandbox
+          path: ${{ runner.temp }}/safesweep-sandbox.*
+          include-hidden-files: true
+          retention-days: 7
+
+      - name: Stop if a safety test failed
+        if: always() && steps.tests.outcome == 'failure'
+        run: |
+          echo "Some safety tests failed, so no .dmg was saved. Open the step called 'Run the safety tests' to see which."
+          exit 1

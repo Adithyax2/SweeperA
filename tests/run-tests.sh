@@ -15,9 +15,15 @@ APP="$HERE/../safesweep"
 BASE="${SAFESWEEP_TEST_BASE:-${TMPDIR:-/tmp}}"
 # On Windows (Git Bash) turn C:/x into /c/x, so paths look like Mac paths.
 command -v cygpath > /dev/null 2>&1 && BASE=$(cygpath -u "$BASE")
+# On a Mac, TMPDIR ends with "/". Drop it, so sandbox paths have no "//" in them.
+BASE="${BASE%/}"
 ROOT=$(mktemp -d "$BASE/safesweep-sandbox.XXXXXX") || exit 1
 case "$ROOT" in */safesweep-sandbox.*) ;; *) echo "odd sandbox path, stopping"; exit 1 ;; esac
 H="$ROOT/home"; S="$ROOT/sys"
+# The Mac app runs SafeSweep with the Mac's own /bin/bash (version 3.2), so the tests do too.
+if [ -n "${SAFESWEEP_BASH:-}" ]; then SS_BASH="$SAFESWEEP_BASH"
+elif [ "$(uname -s)" = "Darwin" ]; then SS_BASH=/bin/bash
+else SS_BASH=bash; fi
 PASS=0; FAIL=0; FAILED=""
 
 cleanup() {
@@ -28,7 +34,18 @@ trap cleanup EXIT
 
 ok() { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); FAILED="$FAILED
-  - $1"; printf '  FAIL  %s\n' "$1"; }
+  - $1"; printf '  FAIL  %s\n' "$1"; show_why; }
+# After a failed check, show what SafeSweep printed (once per command, first 15 failures only).
+RUNS=0; SHOWN=-1; LAST_KIND=""
+show_why() {
+    [ "$FAIL" -le 15 ] && [ "$SHOWN" != "$RUNS" ] || return 0
+    SHOWN=$RUNS
+    case "$LAST_KIND" in
+        run) echo "        SafeSweep printed (last lines):"; tail -n 15 "$ROOT/last-output.txt" | sed 's/^/        | /' ;;
+        api) echo "        SafeSweep answered:"; cut -c1-600 "$ROOT/api.json" | sed 's/^/        | /'
+             if [ -s "$ROOT/api.err" ]; then echo "        and printed these errors:"; tail -n 10 "$ROOT/api.err" | sed 's/^/        | /'; fi ;;
+    esac
+}
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }   # name, test
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
 gone() { ! exists "$1"; }
@@ -41,7 +58,8 @@ in_trash() {   # original path under home -> 0 if it is inside a SafeSweep Trash
 
 run() {   # answers command...  (answers are typed in, one per line)
     local answers="$1"; shift
-    printf '%b' "$answers" | bash "$APP" "$@" > "$ROOT/last-output.txt" 2>&1
+    RUNS=$((RUNS + 1)); LAST_KIND=run
+    printf '%b' "$answers" | "$SS_BASH" "$APP" "$@" > "$ROOT/last-output.txt" 2>&1
     echo $? > "$ROOT/last-rc.txt"
 }
 out_has() { grep -F -q -- "$1" "$ROOT/last-output.txt"; }
@@ -54,6 +72,7 @@ snapshot() {
 
 echo
 echo "SafeSweep tests (sandbox: $ROOT)"
+echo "Running SafeSweep with: $SS_BASH (version $("$SS_BASH" -c 'echo $BASH_VERSION'))"
 echo
 echo "1. Basic commands"
 run "" --version;        check "version prints" 'out_has "SafeSweep version"'
@@ -214,7 +233,7 @@ check "no file changed at all" 'cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
 echo
 echo "16. App mode (the requests the SafeSweep window sends)"
 # One request: the JSON answer goes to api.json, other text to api.err.
-api() { bash "$APP" api "$@" > "$ROOT/api.json" 2> "$ROOT/api.err"; echo $? > "$ROOT/api-rc.txt"; }
+api() { RUNS=$((RUNS + 1)); LAST_KIND=api; "$SS_BASH" "$APP" api "$@" > "$ROOT/api.json" 2> "$ROOT/api.err"; echo $? > "$ROOT/api-rc.txt"; }
 api_has() { grep -F -q -- "$1" "$ROOT/api.json"; }
 # Strict JSON check, written in awk so it needs nothing extra on the Mac.
 json_valid() {
