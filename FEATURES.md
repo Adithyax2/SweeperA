@@ -74,8 +74,8 @@ SafeSweep is our own cleaner. We wrote it from scratch and copied no Mole code. 
 **What it deletes / changes.** Nothing by itself. Once you pick an item, the menu closes and that command runs. The menu also checks online for a new Mole version in the background (once a day).
 
 **In SafeSweep: changed.** Type `safesweep` (Terminal menu), or open the SafeSweep app (one window with tabs).
-- The app window's tabs: Clean (with Installer files and Build folders), Apps (uninstall), Optimize, Analyze (with Old downloads and Big files), Status, Undo (with Empty SafeSweep's Trash folders). A Preview mode button sits at the top right. The "In the app" notes further down describe the older pop-up app; the window has the same jobs, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
-- Terminal menu (and the simpler pop-up app): Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, Turn preview mode on/off, More...
+- The app window's tabs: Clean (with Installer files and Build folders), Apps (uninstall), Optimize, Analyze (with Old downloads and Big files), Status, Undo (with Empty SafeSweep's Trash folders). A Preview mode button sits at the top right. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
+- Terminal menu: Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, Turn preview mode on/off, More...
 - More... menu: History, Undo, Clean an external drive, Protected list, Project folders for Purge, Touch ID, Slim (experimental), Tab completion, Update, Remove SafeSweep, Help.
 - Preview mode is ON the first time. While it is on, commands only show what they would do. Turning it off asks you to confirm. It stays off until you turn it on again.
 - After a command you come back to the menu (Mole closes).
@@ -451,7 +451,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 **In SafeSweep: changed.** `safesweep status`
 - Shows a health score (Good, OK or Needs attention), Mac model, uptime, CPU, memory, disk, battery and charge cycles, and the 5 busiest apps. Updates every 2 seconds; press q to quit.
 - `--once`: print it once and stop.
-- In the app: Refresh and "Open Activity Monitor" buttons.
+- In the app: the Status tab updates every few seconds.
 - No network, no diagnosis line, no CPU alerts, no data output.
 - Changes nothing.
 
@@ -586,7 +586,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Nothing.
 
-**In SafeSweep: changed.** `safesweep history` shows the last 60 runs: when, which command, how many items, size, and the Trash folder. No options. In the app: "Open full history" and "Undo a clean..." buttons.
+**In SafeSweep: changed.** `safesweep history` shows the last 60 runs: when, which command, how many items, size, and the Trash folder. No options. In the app: the Undo tab lists every past run, with **Put back**.
 
 ---
 

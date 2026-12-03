@@ -8,9 +8,9 @@
 #   2. Asks before adding ~/.local/bin to your PATH in ~/.zshrc (so you can
 #      type "safesweep" in Terminal). A backup of ~/.zshrc is kept.
 #   3. Asks before making the SafeSweep app (double-click to use it) in
-#      /Applications, or ~/Applications. With Apple's free Command Line Tools
-#      it builds the full SafeSweep window (make-app.sh); without them it makes
-#      a simpler app that asks in small dialog windows.
+#      /Applications, or ~/Applications. Building it (make-app.sh) needs
+#      Apple's free Command Line Tools; without them it tells you how to get
+#      them (or use the SafeSweep .dmg, which needs no tools).
 #  It never deletes anything. Running it again updates SafeSweep.
 # =============================================================================
 set -u
@@ -81,51 +81,21 @@ esac
 APP_MADE=0
 APPDIR="/Applications"
 [ -w "$APPDIR" ] || APPDIR="$HOME/Applications"
-if ask "3. Make the SafeSweep app (double-click it, no Terminal needed) in $APPDIR?"; then
+# The SafeSweep window needs Apple's free Command Line Tools.
+# ("xcode-select -p" only checks; it never starts Apple's installer.)
+if [ ! -f "$HERE/make-app.sh" ]; then
+    say "3. Can't find make-app.sh next to install.sh, so the app was not made."
+elif ! xcode-select -p > /dev/null 2>&1 || ! xcrun --find swiftc > /dev/null 2>&1; then
+    say "3. The SafeSweep app was not made: building it needs Apple's free Command"
+    say "   Line Tools, and this Mac doesn't have them yet. To get them, run"
+    say "      xcode-select --install"
+    say "   and then run install.sh again. (Or use the SafeSweep .dmg: it needs no tools.)"
+elif ask "3. Make the SafeSweep app (double-click it, no Terminal needed) in $APPDIR?"; then
     mkdir -p "$APPDIR"
     WORK=$(mktemp -d "${TMPDIR:-/tmp}/safesweep-app.XXXXXX") || exit 1
     APP="$WORK/SafeSweep.app"
-    BUILT=0
-    # The full SafeSweep window needs Apple's free Command Line Tools.
-    # ("xcode-select -p" only checks; it never starts Apple's installer.)
-    if [ -f "$HERE/make-app.sh" ] && xcode-select -p > /dev/null 2>&1 && xcrun --find swiftc > /dev/null 2>&1; then
-        if LINE=$(/bin/bash "$HERE/make-app.sh" --out "$WORK" --quiet) && [ -d "$APP" ]; then
-            BUILT=1
-            say "   $LINE"
-        else
-            printf '%s\n' "$LINE"
-            say "   Could not build the SafeSweep window, so this makes the simpler app instead."
-        fi
-    else
-        say "   Apple's Command Line Tools are not on this Mac, so this makes the simpler"
-        say "   app (it asks in small dialog windows). For the full SafeSweep window, run"
-        say "   xcode-select --install  and then run install.sh again."
-    fi
-    if [ "$BUILT" = "0" ]; then
-        # The simpler app: a tiny AppleScript app that starts SafeSweep in its "dialogs" mode.
-        if ! /usr/bin/osacompile -o "$APP" \
-            -e 'on run' \
-            -e '    set ss to POSIX path of (path to me) & "Contents/Resources/safesweep"' \
-            -e '    try' \
-            -e '        do shell script "/bin/bash " & quoted form of ss & " --gui > /dev/null 2>&1"' \
-            -e '    end try' \
-            -e 'end run' 2> "$WORK/osacompile.log"; then
-            say "   Could not build the app (osacompile failed). You can still use SafeSweep in Terminal."
-            cat "$WORK/osacompile.log"
-        else
-            cp "$SRC" "$APP/Contents/Resources/safesweep" && chmod 755 "$APP/Contents/Resources/safesweep"
-            PL="$APP/Contents/Info.plist"
-            /usr/bin/plutil -replace CFBundleIdentifier -string "com.safesweep.app" "$PL"
-            /usr/bin/plutil -replace CFBundleName -string "SafeSweep" "$PL"
-            /usr/bin/plutil -replace CFBundleShortVersionString -string "$VERSION" "$PL"
-            /usr/bin/plutil -replace NSAppleEventsUsageDescription -string \
-                "SafeSweep uses Finder to move items to the Trash, and shows its questions in small windows." "$PL"
-            /usr/bin/codesign --force --deep --sign - "$APP" > /dev/null 2>&1   # local signature, needed on Apple Silicon
-            BUILT=1
-        fi
-        rm -f "$WORK/osacompile.log"
-    fi
-    if [ "$BUILT" = "1" ]; then
+    if LINE=$(/bin/bash "$HERE/make-app.sh" --out "$WORK" --quiet) && [ -d "$APP" ]; then
+        say "   $LINE"
         if [ -e "$APPDIR/SafeSweep.app" ]; then
             # Keep the old app in the Trash instead of deleting it.
             OLD="$HOME/.Trash/SafeSweep (old $(date '+%Y-%m-%d %H.%M.%S')).app"
@@ -135,6 +105,9 @@ if ask "3. Make the SafeSweep app (double-click it, no Terminal needed) in $APPD
             }
         fi
         mv "$APP" "$APPDIR/SafeSweep.app" && APP_MADE=1 && say "   Made $APPDIR/SafeSweep.app"
+    else
+        printf '%s\n' "$LINE"
+        say "   Could not build the SafeSweep app. You can still use SafeSweep in Terminal."
     fi
     rmdir "$WORK" 2> /dev/null
 else

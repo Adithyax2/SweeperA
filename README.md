@@ -4,7 +4,7 @@ A careful cleaner for your Mac. It finds caches, logs, old installers and leftov
 
 It does the same jobs as Mole (a free, open-source Mac cleaner), but it is written from scratch and built to be safer. See FEATURES.md for the full list of Mole's commands and what SafeSweep does with each.
 
-> **Status: not tried on a real Mac yet.** It was built and tested on a Windows PC, inside a fake "Mac" sandbox (111 automatic tests, all pass), and the app window was clicked through in a browser against that fake Mac. The parts that need a real Mac have never run: the app's small Mac program has **never been compiled**, and Finder, passwords and permissions have never been used. Please follow **"How to test it safely"** below before you trust it with real cleaning.
+> **Status: no person has tried it on a real Mac yet.** It passes 113 automatic tests in a fake "Mac" sandbox, both on a Windows PC and on one of GitHub's real Macs, and GitHub's Mac builds the app and the .dmg. The app window was clicked through in a browser against the fake Mac. But **nobody has opened the app on a real Mac**, and Finder, passwords and permissions have never been used. Please follow **"How to test it safely"** below before you trust it with real cleaning.
 
 ---
 
@@ -55,7 +55,7 @@ It does the same jobs as Mole (a free, open-source Mac cleaner), but it is writt
 
 6. Answer the two questions with `yes` or `no`:
    - **Add to PATH?** Say `yes` if you want to type `safesweep` in Terminal. It adds 3 lines to a settings file called `~/.zshrc` and keeps a backup of the old one first.
-   - **Make the app?** Say `yes` to get **SafeSweep** in your Applications folder (or in the Applications folder inside your home folder, if the main one isn't writable). This builds the app window (it takes about a minute). Without the Command Line Tools it makes a simpler app instead, which asks everything in small standard Mac pop-up windows.
+   - **Make the app?** Say `yes` to get **SafeSweep** in your Applications folder (or in the Applications folder inside your home folder, if the main one isn't writable). This builds the app window (it takes about a minute). It needs the Command Line Tools from step 3; if they are missing, it doesn't ask and tells you how to get them.
 
 The installer needs no password and deletes nothing (an older SafeSweep app goes to the Trash). Run it again any time to update SafeSweep.
 
@@ -86,7 +86,7 @@ Double-click **SafeSweep**. One window opens, with tabs at the top. The yellow *
 | **Undo** | Every past run. **Put back** moves a run's items back where they were. **Empty SafeSweep's Trash folders…** frees the space for real: it lists the folders and sizes first, and only empties SafeSweep's own folders. |
 | **Preview mode** button | While preview is ON (the default), nothing is moved to the Trash, deleted or changed: every button only shows what it would do. (Put back still works, because it only puts things back.) Click it to turn preview OFF; it asks you first. Click again to turn it back ON. |
 
-A few extras are only in Terminal for now: History, cleaning an external drive, the Protected list, Purge's project folders, Touch ID for Terminal, Slim apps, Tab completion, Update and Remove SafeSweep. (The simpler pop-up app, made when the Command Line Tools are missing, has them under **More...**.)
+A few extras are only in Terminal for now: History, cleaning an external drive, the Protected list, Purge's project folders, Touch ID for Terminal, Slim apps, Tab completion, Update and Remove SafeSweep.
 
 ## Using it from Terminal
 
@@ -137,8 +137,8 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
    bash tests/run-tests.sh
    ```
 
-   It should end with `Result: 111 passed, 0 failed.` On a real Mac, this also checks the Mac's own versions of the basic tools, which the Windows run couldn't.
-3. **Install** (see above). If building the app fails, copy everything Terminal printed and send it to whoever helps you: the small Mac program has never been compiled before, so a first-time fix may be needed. Nothing on your Mac is changed when the build fails.
+   It should end with `Result: 113 passed, 0 failed.` (GitHub's Mac gets the same result.)
+3. **Install** (see above), or open the .dmg and drag SafeSweep to Applications. If building the app fails, copy everything Terminal printed and send it to whoever helps you: so far the small Mac program has only been built on GitHub's Mac, so your Mac's version of Apple's tools may need a small fix. Nothing on your Mac is changed when the build fails.
 4. **Preview a clean** (changes nothing):
 
    ```
@@ -156,7 +156,8 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
 
 ## What was tested, and what wasn't
 
-**Tested for real (on Windows, in a fake-Mac sandbox, 111 automatic checks, all pass):**
+**Tested for real (in a fake-Mac sandbox, 113 automatic checks, all pass on a Windows PC and on one of GitHub's real Macs):**
+- **On GitHub's Mac** (macOS 26, Apple Silicon), using the Mac's own built-in bash: all 113 checks pass, the app's small Mac program (`app/main.swift`) compiles for both Apple Silicon and Intel Macs, and `make-dmg.sh` makes the real .dmg with the real Mac tools.
 - A preview (`--dry-run`) changes nothing. Answering "no" changes nothing.
 - A real clean moves only what was ticked, into one `SafeSweep <date>` folder in the Trash, and **Undo** puts it all back.
 - Caches of apps that are open (Chrome in the test) are skipped. The Protected list, password manager caches, Keychains, Mail and Documents are never touched.
@@ -170,15 +171,14 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
 - A safety guard refuses to touch anything outside the sandbox.
 - The installer, on a fake Mac: copies the program, adds the PATH line only once (with a backup), and refuses to run on a non-Mac.
 - `make-dmg.sh`, on a fake Mac with stand-in Mac tools: puts the app, an Applications shortcut and Read Me First.txt (with the version filled in) in the .dmg, turns `icon.png` into all 10 icon sizes, moves an older .dmg to the Trash, and stops cleanly, making nothing, when something fails or when it's not on a Mac.
-- **The app's engine side (38 of the 111 checks):** every request the window sends (scan, apply, uninstall, analyze, status, undo, empty Trash, and so on) answers in the right form. Nothing moves without the window's confirm step. Preview mode blocks moves even then. Only the ticked groups move. An old or reused scan list is refused. Odd file names (quotes, tabs, accents) come through correctly.
+- **The app's engine side (38 of the 113 checks):** every request the window sends (scan, apply, uninstall, analyze, status, undo, empty Trash, and so on) answers in the right form. Nothing moves without the window's confirm step. Preview mode blocks moves even then. Only the ticked groups move. An old or reused scan list is refused. Odd file names (quotes, tabs, accents) come through correctly.
 - **The app window (`ui/app.html`), clicked through in a browser** against the real engine on a fake Mac: scan, preview, a real move and Undo; uninstalling an app (and an open app being skipped); Optimize's list; Analyze's disk map, going into folders and moving one; Old downloads; Status; emptying SafeSweep's Trash folders. It was also checked at the app's real window size.
-- `make-app.sh`, `make-dmg.sh` and `install.sh` with stand-in Mac tools (31 checks): the app gets both Mac types (Apple Silicon and Intel), the engine and the page, a valid settings file and your icon; an older build goes to the Trash; without the Command Line Tools they explain how to get them (and `install.sh` makes the simpler app instead); a build error stops everything and keeps the last good app.
+- `make-app.sh`, `make-dmg.sh` and `install.sh` with stand-in Mac tools (31 checks): the app gets both Mac types (Apple Silicon and Intel), the engine and the page, a valid settings file and your icon; an older build goes to the Trash; without the Command Line Tools they explain how to get them; a build error stops everything and keeps the last good app.
 
-**Not tested (needs a real Mac):**
-- **The app's small Mac program (`app/main.swift`) has never been compiled or run.** It was written carefully but no Swift compiler was available here. The window itself, the title bar colour, app icons in the Apps tab, the menus, and the "SafeSweep is still working" question when you quit during a move have never been seen on a Mac.
-- The simpler pop-up app (`osacompile`), its windows and buttons, the "control Finder" prompt.
-- Making the real .dmg with the real Mac tools (`hdiutil`, `sips`, `iconutil`), your icon showing up, and the warning buyers see.
-- Moving to the real macOS Trash, Finder's "Put Back", and drives' own Trash folders.
+**Not tested (needs a person on a real Mac):**
+- **Nobody has opened the app yet.** GitHub's Mac compiled it, but nobody has run it. The window itself, the title bar colour, app icons in the Apps tab, the menus, and the "SafeSweep is still working" question when you quit during a move have never been seen on a Mac. The Intel version was built but never run.
+- Your own icon (`icon.png`) in the app and the .dmg, and the warning buyers see the first time they open it.
+- Moving to the real macOS Trash (and any "control Finder" question macOS asks), Finder's "Put Back", and drives' own Trash folders.
 - Anything that asks for the administrator password, Touch ID, Optimize's real repairs, Slim, and the live Status numbers.
 - macOS permissions (Full Disk Access and the Downloads/Documents prompts).
 - The real list of cache folders on your Mac: the folder locations come from Mole's research and Apple/app conventions, but a real Mac will show what is actually found.
