@@ -78,6 +78,8 @@ Got SweeperA as a `.dmg` instead? Double-click it and drag SweeperA onto **Appli
 
 Double-click **SweeperA**. One window opens. It follows your Mac's light or dark look. The sidebar on the left has the six sections. At the bottom of the sidebar, the **Preview mode** switch is green while preview mode is on, and the top of the window says "Preview mode · nothing moves".
 
+**The rocket.** When you move things to the Trash, the items you ticked fly into a little rocket. When they are all in the Trash, the rocket lifts off into space. In preview mode nothing moves, so the rocket stays on the pad. Undo runs it backwards: the rocket lands and the files fly back out. If your Mac is set to **Reduce motion** (System Settings > Accessibility > Display), the rocket stands still and you don't wait for it.
+
 | Tab | What it does |
 |---|---|
 | **Clean** | Press **Scan my Mac**. It finds caches, logs, temporary files and leftovers that apps make again by themselves, and shows them in groups with sizes. Untick what you want to keep, then press the button at the bottom. Under the Scan button, **Installer files** finds old `.dmg`, `.pkg` and `.zip` installers in Downloads, Desktop and similar places (files from the last day, and files in Documents, start unticked; a `.dmg` is not always an installer, so check the list), and **Build folders** finds big rebuildable folders in coding projects, like `node_modules` (not useful if you don't code). |
