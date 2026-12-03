@@ -409,7 +409,7 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .macrow{display:flex;align-items:center;gap:14px;margin-top:10px}
 .macrow .sym{width:46px;height:46px;border-radius:11px}
 .macrow .v{font-size:19px}
-.macrow .chip{font-size:12px;color:var(--label2);margin-top:1px}
+.macrow .chipname{font-size:12px;color:var(--label2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .proc{margin:14px 0 0;background:var(--group);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;animation:rise .55s var(--smooth) .28s both}
 .proc table{width:100%;border-collapse:collapse;font-size:12.5px}
 .proc th{text-align:left;font-weight:600;font-size:11px;color:var(--label3);padding:9px 14px;border-bottom:1px solid var(--sep)}
@@ -2082,7 +2082,7 @@ function buildStatus(v, batt) {
     ${card('Memory', 'ram', ringBody('mem', 'var(--purple)', 'memUsed'))}
     ${card('Disk', 'disk', ringBody('free', 'var(--orange)', 'diskUsed'))}
     ${batt ? card('Battery', 'battState', ringBody('batt', 'var(--green)', 'cycles')) : card('Battery', '', '<div class="v" style="font-size:20px;margin-top:12px">No battery</div><div class="m">Desktop Macs have none</div>')}
-    ${card('This Mac', 'os', `<div class="macrow"><span class="sym" style="background:${tileBg('mac')}">${glyph('mac', 28)}</span><div style="min-width:0"><div class="v" data-k="model">Mac</div><div class="chip" data-k="chip"></div></div></div><div class="m" data-k="specs"></div>`, 'w2')}
+    ${card('This Mac', 'os', `<div class="macrow"><span class="sym" style="background:${tileBg('mac')}">${glyph('mac', 28)}</span><div style="min-width:0"><div class="v" data-k="model">Mac</div><div class="chipname" data-k="chip"></div></div></div><div class="m" data-k="specs"></div>`, 'w2')}
     ${card('Uptime', '', '<div class="cb"><div class="v" data-k="up">—</div></div><div class="m">Restart now and then: it clears memory</div>')}
   </div>
   <div class="proc"><table><thead><tr><th>Busiest apps right now</th><th class="r">Memory</th><th>CPU</th></tr></thead><tbody data-k="procs"></tbody></table></div>

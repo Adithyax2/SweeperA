@@ -166,7 +166,7 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
 ## What was tested, and what wasn't
 
 **Tested for real (in a fake-Mac sandbox, 132 automatic checks, all pass on a Windows PC and on one of GitHub's real Macs):**
-- **On GitHub's Mac** (macOS 26, Apple Silicon), using the Mac's own built-in bash: all 132 checks pass, the app's small Mac program (`app/main.swift`) compiles for both Apple Silicon and Intel Macs, and `make-dmg.sh` makes the real .dmg with the real Mac tools.
+- **On GitHub's Macs**, using the Mac's own built-in bash: all 132 checks pass (the latest run was on macOS 15 with an Intel chip, because no Apple-chip Mac was free; earlier versions of the tests also passed on macOS 26 with Apple Silicon). The app's small Mac program (`app/main.swift`) compiles for both Apple Silicon and Intel Macs, and `make-dmg.sh` makes the real .dmg with the real Mac tools.
 - A preview (`--dry-run`) changes nothing. Answering "no" changes nothing.
 - A real clean moves only what was ticked, into one `SweeperA <date>` folder in the Trash, and **Undo** puts it all back.
 - Caches of apps that are open (Chrome in the test) are skipped. The Protected list, password manager caches, Keychains, Mail and Documents are never touched.
