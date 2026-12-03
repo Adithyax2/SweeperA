@@ -1,11 +1,11 @@
 #!/bin/bash
 # =============================================================================
-#  SafeSweep test kit: builds a FAKE Mac (home folder, system folders and
+#  SweeperA test kit: builds a FAKE Mac (home folder, system folders and
 #  stand-ins for Mac-only programs) inside the sandbox folder $ROOT.
 #  Used by tests/run-tests.sh and tests/ui-dev-server.py. Never run it on its
-#  own: it needs ROOT to be a fresh "safesweep-sandbox.*" folder.
+#  own: it needs ROOT to be a fresh "sweepera-sandbox.*" folder.
 # =============================================================================
-case "${ROOT:-}" in */safesweep-sandbox.*) ;; *) echo "fake-mac.sh: ROOT must be a safesweep-sandbox folder" >&2; exit 1 ;; esac
+case "${ROOT:-}" in */sweepera-sandbox.*) ;; *) echo "fake-mac.sh: ROOT must be a sweepera-sandbox folder" >&2; exit 1 ;; esac
 H="$ROOT/home"; S="$ROOT/sys"
 
 mk() { mkdir -p "$(dirname "$1")"; printf '%s' "${2:-some cached data 0123456789}" > "$1"; }
@@ -47,14 +47,14 @@ EOF
 cat > "$STUB/osascript" << 'EOF'
 #!/bin/bash
 # Test stand-in: no dialogs in tests. Records that it was called.
-echo "osascript $*" >> "$SAFESWEEP_TEST_ROOT/osascript.log"
+echo "osascript $*" >> "$SWEEPERA_TEST_ROOT/osascript.log"
 cat > /dev/null
 exit 1
 EOF
 cat > "$STUB/ps" << 'EOF'
 #!/bin/bash
 # Test stand-in: pretend these apps are running.
-cat "$SAFESWEEP_TEST_ROOT/ps.txt" 2> /dev/null
+cat "$SWEEPERA_TEST_ROOT/ps.txt" 2> /dev/null
 EOF
 cat > "$STUB/sw_vers" << 'EOF'
 #!/bin/bash
@@ -62,12 +62,12 @@ echo "14.5"
 EOF
 for t in defaults qlmanage mdutil hdiutil diskutil route dscacheutil killall periodic sqlite3 plutil xcode-select \
     pmset ioreg vm_stat sysctl top codesign ditto lipo spctl tmutil launchctl xcrun brew mdfind; do
-    printf '#!/bin/bash\necho "%s $*" >> "$SAFESWEEP_TEST_ROOT/tools.log"\nexit 1\n' "$t" > "$STUB/$t"
+    printf '#!/bin/bash\necho "%s $*" >> "$SWEEPERA_TEST_ROOT/tools.log"\nexit 1\n' "$t" > "$STUB/$t"
 done
-rm -f "$STUB/mdfind"       # no Spotlight in tests (SafeSweep then relies on its own app list)
+rm -f "$STUB/mdfind"       # no Spotlight in tests (SweeperA then relies on its own app list)
 chmod +x "$STUB"/*
 
-export HOME="$H" SAFESWEEP_TEST=1 SAFESWEEP_TEST_ROOT="$ROOT" TMPDIR="$ROOT/tmp" PATH="$STUB:$PATH"
+export HOME="$H" SWEEPERA_TEST=1 SWEEPERA_TEST_ROOT="$ROOT" TMPDIR="$ROOT/tmp" PATH="$STUB:$PATH"
 mkdir -p "$TMPDIR" "$H/.Trash"
 
 # ---- the fake Mac --------------------------------------------------------------
@@ -116,8 +116,8 @@ mkbig "$S/Library/Logs/DiagnosticReports/kernel_2019.panic" 9000; old "$S/Librar
 plist "$S/Library/LaunchDaemons/com.goneapp.daemon.plist" "com.goneapp.daemon" "/Library/PrivilegedHelperTools/com.goneapp.daemon"
 # A protected item (from the user's protected list)
 mkbig "$L/Caches/com.example.keepme/x" 9000
-mkdir -p "$L/Application Support/SafeSweep"
-printf '%s\n' "# my protected list" "~/Library/Caches/com.example.keepme" > "$L/Application Support/SafeSweep/protected.txt"
+mkdir -p "$L/Application Support/SweeperA"
+printf '%s\n' "# my protected list" "~/Library/Caches/com.example.keepme" > "$L/Application Support/SweeperA/protected.txt"
 # Installer files
 mkbig "$H/Downloads/Setup-Tool.dmg" 40000; old "$H/Downloads/Setup-Tool.dmg"
 mkbig "$H/Downloads/fresh.pkg" 40000

@@ -1,23 +1,23 @@
-# Mole's features, in plain English (and what SafeSweep does with each)
+# Mole's features, in plain English (and what SweeperA does with each)
 
 Mole is a free, open-source Mac cleaner made by tw93 (github.com/tw93/Mole). This guide is based on version 1.75.0. You use it in the Terminal app by typing `mo` and a command, for example `mo clean`.
 
-SafeSweep is our own cleaner. We wrote it from scratch and copied no Mole code. It does the same jobs, but more carefully. You can use it in Terminal (`safesweep clean`) or as the SafeSweep app.
+SweeperA is our own cleaner. We wrote it from scratch and copied no Mole code. It does the same jobs, but more carefully. You can use it in Terminal (`sweepera clean`) or as the SweeperA app.
 
 **The big differences**
 
-| | Mole | SafeSweep |
+| | Mole | SweeperA |
 |---|---|---|
-| Where removed files go | `clean`, `purge` and `installer` delete files for good. | Everything goes to the Trash first, into one folder per run named "SafeSweep" plus the date and time. Only `safesweep empty-trash` deletes for good. |
+| Where removed files go | `clean`, `purge` and `installer` delete files for good. | Everything goes to the Trash first, into one folder per run named "SweeperA" plus the date and time. Only `sweepera empty-trash` deletes for good. |
 | Before anything is removed | `mo clean` starts removing at once. You only see a list first if you add `--dry-run`. | Every command shows a list first. You can untick items, then it asks you to confirm. In the menu and the app, preview mode is on at the start, so nothing moves until you turn it off. |
-| Changing your mind | No undo. | `safesweep undo` puts a whole run back where it was. |
+| Changing your mind | No undo. | `sweepera undo` puts a whole run back where it was. |
 
 ---
 
 ## Words used in this guide
 
 - **Terminal**: the Mac app where you type commands.
-- **Command**: a word you type after `mo` or `safesweep`, like `clean`.
+- **Command**: a word you type after `mo` or `sweepera`, like `clean`.
 - **Option**: an extra word that changes a command, like `--dry-run`. Options start with one or two dashes.
 - **~**: your home folder (the one with your name). `~/Library/Caches` means the Caches folder inside the hidden Library folder in your home folder.
 - **Cache**: files an app saves so it loads faster. The app makes them again when needed.
@@ -34,26 +34,26 @@ SafeSweep is our own cleaner. We wrote it from scratch and copied no Mole code. 
 
 ## Summary: every Mole command at a glance
 
-| Mole command | What it does | What Mole deletes or changes | SafeSweep |
+| Mole command | What it does | What Mole deletes or changes | SweeperA |
 |---|---|---|---|
-| `mo` | Opens a menu with the 5 main jobs | Nothing by itself | **Changed**: `safesweep` opens a bigger menu plus a "More..." menu. Preview mode is on at the start. |
-| `mo clean` | Frees space: caches, logs, leftovers (499 kinds of items) | Deletes for good, and empties your Trash. System files need the password. | **Changed**: `safesweep clean`. To the Trash, list first. 37 of the 499 rows are left out or only shown as a tip. |
-| `mo uninstall` | Removes apps and their leftovers | Moves to the Trash (for good with `--permanent`). Also quits the app and tidies the Dock, login items and Homebrew. Never removes system-wide files. | **Changed**: `safesweep uninstall`. Always the Trash. You quit the app yourself. No Dock, login item or Homebrew steps. It also offers system-wide files, unticked when they need the password. |
-| `mo optimize` | Runs 19 maintenance tasks | Deletes some files for good, changes settings, compacts databases. Some tasks need the password. | **Changed**: `safesweep optimize`. You tick the tasks. Files go to the Trash; databases get a backup copy first. |
-| `mo analyze` | Shows what fills your disk | Moves items you pick to the Trash | **Changed**: `safesweep analyze`. Simpler lists, also to the Trash. |
-| `mo status` | Live health screen | Nothing | **Changed**: `safesweep status`. Simpler: no network, no alerts. |
-| `mo purge` | Removes build folders in coding projects | Deletes for good | **Changed**: `safesweep purge`. To the Trash, stricter checks, skips cloud folders. |
-| `mo installer` | Removes installer files (.dmg, .pkg, .zip...) | Deletes for good | **Changed**: `safesweep installer`. To the Trash. Most files start ticked (Mole ticks none). |
-| `mo slim` | Makes apps smaller on Apple Silicon Macs | Rebuilds the app; the original goes to the Trash | **Changed**: `safesweep slim`, marked experimental, works differently inside. |
-| `mo touchid` | Lets you use Touch ID instead of typing the password in Terminal | Edits one system file | **Same**: `safesweep touchid`. macOS 14 or newer only. |
-| `mo completion` | Makes the Tab key finish command names | Adds lines to your Terminal settings file | **Changed**: `safesweep completion`. zsh and bash only. |
-| `mo update` | Updates Mole | Replaces Mole's files | **Changed**: `safesweep update` only tells you how to update. |
-| `mo remove` | Removes Mole from the Mac | Deletes most Mole files for good | **Changed**: `safesweep remove`. Everything to the Trash. |
-| `mo history` | Lists what Mole did | Nothing | **Changed**: `safesweep history`, no options. |
-| `mo --help`, `mo --version` | Help text, version info | Nothing | **Same**: `safesweep help`, `safesweep --version`. |
-| Whitelist files | Lists of things Mole must skip | Nothing | **Changed**: one "never touch" list, `safesweep protect`. |
-| (no Mole command) | Undo | - | **Added**: `safesweep undo`. |
-| (inside `mo clean`) | Empty the Trash | Deletes the Trash for good | **Changed**: its own command, `safesweep empty-trash`. |
+| `mo` | Opens a menu with the 5 main jobs | Nothing by itself | **Changed**: `sweepera` opens a bigger menu plus a "More..." menu. Preview mode is on at the start. |
+| `mo clean` | Frees space: caches, logs, leftovers (499 kinds of items) | Deletes for good, and empties your Trash. System files need the password. | **Changed**: `sweepera clean`. To the Trash, list first. 37 of the 499 rows are left out or only shown as a tip. |
+| `mo uninstall` | Removes apps and their leftovers | Moves to the Trash (for good with `--permanent`). Also quits the app and tidies the Dock, login items and Homebrew. Never removes system-wide files. | **Changed**: `sweepera uninstall`. Always the Trash. You quit the app yourself. No Dock, login item or Homebrew steps. It also offers system-wide files, unticked when they need the password. |
+| `mo optimize` | Runs 19 maintenance tasks | Deletes some files for good, changes settings, compacts databases. Some tasks need the password. | **Changed**: `sweepera optimize`. You tick the tasks. Files go to the Trash; databases get a backup copy first. |
+| `mo analyze` | Shows what fills your disk | Moves items you pick to the Trash | **Changed**: `sweepera analyze`. Simpler lists, also to the Trash. |
+| `mo status` | Live health screen | Nothing | **Changed**: `sweepera status`. Simpler: no network, no alerts. |
+| `mo purge` | Removes build folders in coding projects | Deletes for good | **Changed**: `sweepera purge`. To the Trash, stricter checks, skips cloud folders. |
+| `mo installer` | Removes installer files (.dmg, .pkg, .zip...) | Deletes for good | **Changed**: `sweepera installer`. To the Trash. Most files start ticked (Mole ticks none). |
+| `mo slim` | Makes apps smaller on Apple Silicon Macs | Rebuilds the app; the original goes to the Trash | **Changed**: `sweepera slim`, marked experimental, works differently inside. |
+| `mo touchid` | Lets you use Touch ID instead of typing the password in Terminal | Edits one system file | **Same**: `sweepera touchid`. macOS 14 or newer only. |
+| `mo completion` | Makes the Tab key finish command names | Adds lines to your Terminal settings file | **Changed**: `sweepera completion`. zsh and bash only. |
+| `mo update` | Updates Mole | Replaces Mole's files | **Changed**: `sweepera update` only tells you how to update. |
+| `mo remove` | Removes Mole from the Mac | Deletes most Mole files for good | **Changed**: `sweepera remove`. Everything to the Trash. |
+| `mo history` | Lists what Mole did | Nothing | **Changed**: `sweepera history`, no options. |
+| `mo --help`, `mo --version` | Help text, version info | Nothing | **Same**: `sweepera help`, `sweepera --version`. |
+| Whitelist files | Lists of things Mole must skip | Nothing | **Changed**: one "never touch" list, `sweepera protect`. |
+| (no Mole command) | Undo | - | **Added**: `sweepera undo`. |
+| (inside `mo clean`) | Empty the Trash | Deletes the Trash for good | **Changed**: its own command, `sweepera empty-trash`. |
 
 ---
 
@@ -73,10 +73,10 @@ SafeSweep is our own cleaner. We wrote it from scratch and copied no Mole code. 
 
 **What it deletes / changes.** Nothing by itself. Once you pick an item, the menu closes and that command runs. The menu also checks online for a new Mole version in the background (once a day).
 
-**In SafeSweep: changed.** Type `safesweep` (Terminal menu), or open the SafeSweep app (one window with tabs).
-- The app window's tabs: Clean (with Installer files and Build folders), Apps (uninstall), Optimize, Analyze (with Old downloads and Big files), Status, Undo (with Empty SafeSweep's Trash folders). A Preview mode button sits at the top right. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
+**In SweeperA: changed.** Type `sweepera` (Terminal menu), or open the SweeperA app (one window with tabs).
+- The app window's sections (in the sidebar): Clean (with Installer files and Build folders), Apps (uninstall), Optimize, Analyze (with Old downloads and Big files), Status, Undo (with Empty SweeperA's Trash folders). A Preview mode switch sits at the bottom of the sidebar. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
 - Terminal menu: Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, Turn preview mode on/off, More...
-- More... menu: History, Undo, Clean an external drive, Protected list, Project folders for Purge, Touch ID, Slim (experimental), Tab completion, Update, Remove SafeSweep, Help.
+- More... menu: History, Undo, Clean an external drive, Protected list, Project folders for Purge, Touch ID, Slim (experimental), Tab completion, Update, Remove SweeperA, Help.
 - Preview mode is ON the first time. While it is on, commands only show what they would do. Turning it off asks you to confirm. It stays off until you turn it on again.
 - After a command you come back to the menu (Mole closes).
 - No online update check and no key shortcuts.
@@ -104,10 +104,10 @@ SafeSweep is our own cleaner. We wrote it from scratch and copied no Mole code. 
 - Many rows wait until the app is closed. Not all do.
 - Skipped unless you change the whitelist: test-browser downloads (Playwright, Cypress), Gradle caches, Ollama AI models, JetBrains, the Finder cache, iCloud Drive files, and Finder's .DS_Store and "._" files.
 
-**How `safesweep clean` works.**
+**How `sweepera clean` works.**
 - It scans, then shows groups with sizes. You tick or untick, then confirm.
-- The full list of every file is saved in `~/Library/Logs/SafeSweep/last-preview.txt`.
-- Everything goes to the Trash, into one "SafeSweep (date and time)" folder. `safesweep undo` puts it back.
+- The full list of every file is saved in `~/Library/Logs/SweeperA/last-preview.txt`.
+- Everything goes to the Trash, into one "SweeperA (date and time)" folder. `sweepera undo` puts it back.
 - Rows that need the admin password start unticked. If you tick some, the password is asked once at the end.
 - Files of apps that are open are skipped.
 - Your protected list is never touched.
@@ -129,12 +129,12 @@ Mole cleans:
 - Unfinished wallpaper downloads (1+ hour old).
 - System diagnostic logs, power logs and memory reports in a protected macOS folder.
 
-In SafeSweep:
+In SweeperA:
 - Same rows, to the Trash. Rows that need the password start unticked.
-- Old macOS installers: SafeSweep only checks that the app is 14+ days old. It does not check the version or waiting updates. Read the name before you tick it.
+- Old macOS installers: SweeperA only checks that the app is 14+ days old. It does not check the version or waiting updates. Read the name before you tick it.
 - GPU caches wait 1 day (same as Mole). Wallpaper downloads wait 1 day (Mole: 1 hour).
 
-Left out in SafeSweep:
+Left out in SweeperA:
 - SYS-11 to SYS-14 (diagnostic, power and memory logs in /private/var/db): that folder holds macOS's own databases. Too risky.
 
 ### 2.2 User essentials
@@ -147,13 +147,13 @@ Mole cleans:
 - Copies of Mail attachments older than 30 days, only when Mail is closed and they add up to 5 MB or more. These are copies Mail makes when you open an attachment; the original stays in the email.
 - Finder's .DS_Store files in your home folder (small files that remember folder view settings). Off by default.
 
-In SafeSweep:
+In SweeperA:
 - Same, as "App caches (all other apps)" and "App logs". Folders that have their own, more careful row are left to that row.
 - Recent items lists start unticked (Mole clears them).
 - .DS_Store files start unticked; at most 500, at most 5 folders deep.
 
-Left out in SafeSweep:
-- USR-03 (emptying the Trash): SafeSweep puts things in the Trash, so emptying it is a separate step, `safesweep empty-trash`.
+Left out in SweeperA:
+- USR-03 (emptying the Trash): SweeperA puts things in the Trash, so emptying it is a separate step, `sweepera empty-trash`.
 
 ### 2.3 App caches (mostly Apple's own)
 
@@ -166,13 +166,13 @@ Mole cleans:
 - Unfinished downloads in Downloads: .download (Safari), .crdownload (Chrome), .part (others), when not in use.
 - The Handoff clipboard (copy on one device, paste on another), after 1 hour.
 
-In SafeSweep:
+In SweeperA:
 - Same rows.
 - Unfinished downloads only if older than 1 day, so a download that is still running is left alone.
 - Wallpaper cache starts unticked and must be 7+ days old.
 - Handoff clipboard waits 1 day.
 
-Left out in SafeSweep: nothing.
+Left out in SweeperA: nothing.
 
 ### 2.4 Browsers
 
@@ -183,13 +183,13 @@ Mole cleans:
 - Old copies kept by the Edge updater.
 - Mole waits for some browsers to close (Chrome, for example), but not all (Safari's cache is cleaned even while Safari is open).
 
-In SafeSweep:
+In SweeperA:
 - Every browser row is skipped while that browser is open.
-- Chrome's Service Worker storage (row "Chrome website offline data (Service Workers)") starts **unticked**, because SafeSweep can't keep Mole's list of kept websites (Google Docs, Figma, Notion, Photopea and others). If you tick it, those web apps download their offline files again, and offline work they haven't synced yet could be lost.
-- SafeSweep has no Service Worker rows for Arc, Brave, Vivaldi or Dia.
+- Chrome's Service Worker storage (row "Chrome website offline data (Service Workers)") starts **unticked**, because SweeperA can't keep Mole's list of kept websites (Google Docs, Figma, Notion, Photopea and others). If you tick it, those web apps download their offline files again, and offline work they haven't synced yet could be lost.
+- SweeperA has no Service Worker rows for Arc, Brave, Vivaldi or Dia.
 - Edge updater copies (row "Old Edge updater files"): the newest one is kept.
 
-Left out in SafeSweep:
+Left out in SweeperA:
 - BRW-40 to BRW-42 (old versions inside the Chrome, Edge and Brave apps): changing files inside an app can break it, and the browser removes these itself after it updates.
 
 ### 2.5 Cloud & Office
@@ -198,9 +198,9 @@ Mole cleans:
 - Caches of Dropbox, Google Drive, OneDrive, Box, Baidu Netdisk and Alibaba Cloud. Only caches, never your synced files.
 - Caches, temp files and logs of Word, Excel, PowerPoint and Outlook; caches of Pages, Numbers and Keynote, WPS Office, Thunderbird and Apple Mail (the cache, not your mail).
 
-In SafeSweep: the same, each skipped while its app is open.
+In SweeperA: the same, each skipped while its app is open.
 
-Left out in SafeSweep: nothing.
+Left out in SweeperA: nothing.
 
 ### 2.6 Developer tools
 
@@ -214,20 +214,20 @@ Mole cleans:
 - Database and API apps (TablePlus, DBeaver, Postman, Insomnia...), CI tools, Docker BuildX, Kubernetes, Homebrew's download cache.
 - For some tools Mole runs the tool's own clean command (for example `npm cache clean`, `pip3 cache purge`, `brew cleanup`, `docker builder prune`). Those delete for good.
 
-In SafeSweep:
-- SafeSweep never runs another tool's clean command.
-- Where that cache is a plain folder, SafeSweep moves the folder to the Trash instead: npm (`~/.npm/_cacache`), Corepack, Bun, uv, mise, Cargo and rustup.
+In SweeperA:
+- SweeperA never runs another tool's clean command.
+- Where that cache is a plain folder, SweeperA moves the folder to the Trash instead: npm (`~/.npm/_cacache`), Corepack, Bun, uv, mise, Cargo and rustup.
 - For the rest it prints a tip with the command to run yourself, only in Terminal and only when the tool is installed: `brew cleanup --prune=30`, `docker builder prune`, `go clean -modcache`, `conda clean --index-cache --tarballs --logfiles`, `pnpm store prune`, `nix-store --gc`, `tart prune --older-than 30`, `xcrun simctl delete unavailable`, `gh config clear-cache`. The app shows no tips.
 - pip, micromamba and Go's build cache get no tip. pip's and Go's cache folders sit in `~/Library/Caches`, so "App caches (all other apps)" offers them anyway.
 - Gradle caches start unticked (Mole skips them by default).
 - Xcode's two system caches need the password and start unticked.
 - Leftover test-browser profiles: after 1 day and only when not in use (Mole: 2 hours).
 
-Left out in SafeSweep:
-- DEV-55 to DEV-58 (caches inside your coding projects: Next.js, Python, Flutter): `safesweep purge` handles project folders.
+Left out in SweeperA:
+- DEV-55 to DEV-58 (caches inside your coding projects: Next.js, Python, Flutter): `sweepera purge` handles project folders.
 - DEV-83 (old JetBrains IDE versions): JetBrains is protected. Mole protects it by default too.
-- DEV-90 (stopping leftover test browsers that are still running): SafeSweep never stops programs.
-- DEV-140, DEV-142, DEV-144 (old Codex runtimes, old Codex background-service versions, Codex marketplace leftovers): Mole uses Codex-specific checks to know which version is still in use. SafeSweep doesn't guess.
+- DEV-90 (stopping leftover test browsers that are still running): SweeperA never stops programs.
+- DEV-140, DEV-142, DEV-144 (old Codex runtimes, old Codex background-service versions, Codex marketplace leftovers): Mole uses Codex-specific checks to know which version is still in use. SweeperA doesn't guess.
 - DEV-153 (data inside iPhone simulators that are shut down): needs a check of each simulator's state.
 - DEV-164 (VS Code, Insiders and Cursor extensions the editor marked as old): needs the editor's own list.
 - Tip only: DEV-05, 22, 24, 34, 36, 41, 62, 170 (and VIR-09 in Virtualization).
@@ -253,24 +253,24 @@ For video work, what these caches are:
 - DaVinci Resolve CacheClip: Resolve's render cache. Resolve renders again when needed.
 - Final Cut Pro cache: the app's own cache, not your library. Final Cut libraries are never touched.
 
-In SafeSweep:
+In SweeperA:
 - Skipped while the app is open: all Adobe caches (while any Adobe app runs), the Adobe Media Cache (while Premiere, After Effects, Media Encoder, Audition, Prelude or Character Animator runs), Final Cut Pro, DaVinci Resolve (both rows), ScreenFlow and the Premiere Pro cache. Mole checks the Adobe caches too, but not Final Cut Pro, DaVinci Resolve, ScreenFlow or the Premiere Pro cache.
 - The Media Cache row is named "Adobe Media Cache (Premiere/After Effects rebuild it)".
 
-Left out in SafeSweep:
-- GUI-53 (old Autodesk Fusion versions): Mole checks which Fusion version is in use first. SafeSweep doesn't guess.
+Left out in SweeperA:
+- GUI-53 (old Autodesk Fusion versions): Mole checks which Fusion version is in use first. SweeperA doesn't guess.
 
 ### 2.8 Virtualization
 
 Mole cleans caches and temp files of VMware Fusion, Parallels, UTM, VirtualBox, Lima and Vagrant. Never the virtual machines themselves. It also runs Tart's own clean command.
 
-In SafeSweep: same. Tart is a tip only (VIR-09).
+In SweeperA: same. Tart is a tip only (VIR-09).
 
 ### 2.9 Application Support
 
 Mole cleans web caches (folders named Code Cache, GPUCache and similar) inside every app's Application Support folder. Apps built on web technology, like Slack or VS Code, keep them there. Also some App Store download logs.
 
-In SafeSweep: same, as "App web caches (Code Cache, GPUCache...)".
+In SweeperA: same, as "App web caches (Code Cache, GPUCache...)".
 
 ### 2.10 App leftovers (files of apps you deleted)
 
@@ -281,12 +281,12 @@ Mole cleans:
 - Admin helper programs in `/Library/PrivilegedHelperTools` whose app is gone (password, signature check).
 - Empty folders that CleanMyMac leaves behind.
 
-In SafeSweep:
-- "Leftovers of deleted apps": caches, logs and saved window states, 30+ days unchanged, up to 100 of each kind. All start unticked. SafeSweep asks Spotlight first whether the app still exists somewhere. If it can't read every installed app, it guesses nothing.
+In SweeperA:
+- "Leftovers of deleted apps": caches, logs and saved window states, 30+ days unchanged, up to 100 of each kind. All start unticked. SweeperA asks Spotlight first whether the app still exists somewhere. If it can't read every installed app, it guesses nothing.
 - Claude's virtual machines: same rule (7+ days, Claude Desktop gone).
 - "Background services of deleted apps": password, unticked. Services of security, VPN and company-management tools, Homebrew and a few others are never offered.
 
-Left out in SafeSweep:
+Left out in SweeperA:
 - ORP-07 (admin helper programs): they run with full system rights. Too risky to judge by name.
 - ORP-08 (empty CleanMyMac folders): tiny, and they belong to another cleaner.
 
@@ -294,33 +294,33 @@ Left out in SafeSweep:
 
 Mole cleans the Rosetta 2 caches (Rosetta runs older Intel apps) and a media service cache. Apple Silicon Macs only.
 
-In SafeSweep: same. The system Rosetta cache needs the password and starts unticked.
+In SweeperA: same. The system Rosetta cache needs the password and starts unticked.
 
 ### 2.12 Device backups & firmware
 
 Mole cleans old iPhone, iPad, iPod and Apple TV software update files (.ipsw). Never your iPhone backups.
 
-In SafeSweep: same, ticked. iPhone backups are on the never-touch list.
+In SweeperA: same, ticked. iPhone backups are on the never-touch list.
 
 ### 2.13 Time Machine
 
 Mole deletes unfinished Time Machine backups that are 48+ hours old, using Apple's own tool.
 
-Left out in SafeSweep:
-- TM-01 and TM-02: Time Machine backups can't go to the Trash. Deleting them is permanent, so SafeSweep leaves them alone.
+Left out in SweeperA:
+- TM-01 and TM-02: Time Machine backups can't go to the Trash. Deleting them is permanent, so SweeperA leaves them alone.
 
 ### 2.14 Large files, project folders and other notes (report only)
 
 Mole also prints notes and changes nothing: Time Machine snapshots on this Mac, other apps' disk snapshots, a very large power log, login items whose app is gone, project build folders, unused Homebrew packages, extra Rust and Android tool versions, old simulator systems, OrbStack data, and large files (1 GB or more).
 
-In SafeSweep: no notes are printed. Use `safesweep analyze` ("Big files") for large files, `safesweep purge` for project folders, and `safesweep optimize` for login items and broken background helpers.
+In SweeperA: no notes are printed. Use `sweepera analyze` ("Big files") for large files, `sweepera purge` for project folders, and `sweepera optimize` for login items and broken background helpers.
 
 ### 2.15 Special finders
 
 - **Orphan leftovers**: see 2.10.
-- **.DS_Store files**: see 2.2. `safesweep optimize` can also stop Finder making them on network and USB drives.
+- **.DS_Store files**: see 2.2. `sweepera optimize` can also stop Finder making them on network and USB drives.
 - **External drives** (`mo clean --external /Volumes/DriveName`): Mole cleans the drive's temporary items folder, and (only if you change the whitelist) the "._" side files and .DS_Store files that Macs leave on other drives. Deleted for good. Internal and network drives are refused. The drive's own Trash is never touched.
-- **In SafeSweep**: `safesweep clean --external /Volumes/DriveName`, or More... > "Clean an external drive". Same three kinds. The temporary items folder starts ticked; "._" files and .DS_Store files start unticked (up to 4000 files). Everything goes to that drive's own Trash. Internal and network drives are refused.
+- **In SweeperA**: `sweepera clean --external /Volumes/DriveName`, or More... > "Clean an external drive". Same three kinds. The temporary items folder starts ticked; "._" files and .DS_Store files start unticked (up to 4000 files). Everything goes to that drive's own Trash. Internal and network drives are refused.
 
 ---
 
@@ -350,10 +350,10 @@ In SafeSweep: no notes are printed. Use `safesweep analyze` ("Big files") for la
 - Also: quits the app (forcing it if needed), stops its background helpers, removes it from login items and the Dock, unregisters it from macOS, warns about system extensions, and lists mentions of it in Terminal and AI-tool settings files (without changing them).
 - Protected: Apple's system apps. But Xcode, Final Cut Pro, Motion, Compressor, Logic, GarageBand, iMovie, Pages, Numbers and Keynote can be removed. 17 security products are refused; use their own uninstaller.
 
-**In SafeSweep: changed.** `safesweep uninstall`
-- Lists apps in Applications (and one folder deeper) and in `~/Applications`, with sizes. Not offered: Safari, Finder, System Settings, App Store, apps in /System or Utilities, and SafeSweep itself. Apple apps you installed yourself (iMovie, GarageBand, Pages, Final Cut Pro...) are offered, like in Mole.
+**In SweeperA: changed.** `sweepera uninstall`
+- Lists apps in Applications (and one folder deeper) and in `~/Applications`, with sizes. Not offered: Safari, Finder, System Settings, App Store, apps in /System or Utilities, and SweeperA itself. Apple apps you installed yourself (iMovie, GarageBand, Pages, Final Cut Pro...) are offered, like in Mole.
 - Names: exact match first, then part of the name. Upper or lower case doesn't matter.
-- If an app is open, SafeSweep asks you to quit it first. It never force-quits.
+- If an app is open, SweeperA asks you to quit it first. It never force-quits.
 - What it finds, and what starts ticked:
   - The app itself: ticked.
   - Settings, caches and logs named after the app (including cookies, web data, saved window state, background helpers, app scripts): ticked.
@@ -378,7 +378,7 @@ In SafeSweep: no notes are printed. Use `safesweep analyze` ("Big files") for la
 
 **What it deletes / changes.** Mole runs every task that applies, without a list to untick. Files it removes are deleted for good. Some tasks need the password.
 
-| Mole task | What it does | In SafeSweep |
+| Mole task | What it does | In SweeperA |
 |---|---|---|
 | Finder cache refresh | Rebuilds Finder previews and icons | Same. Ticked. Old caches go to the Trash. |
 | Old saved states | Removes "reopen windows" data older than 30 days | Same. Ticked. To the Trash. |
@@ -402,7 +402,7 @@ In SafeSweep: no notes are printed. Use `safesweep analyze` ("Big files") for la
 
 Mole also checks memory, CPU, idle virtual machines and runaway programs, and may offer to eject mounted disk images (not system ones) when macOS's security check is busy.
 
-**In SafeSweep: changed.** `safesweep optimize`
+**In SweeperA: changed.** `sweepera optimize`
 - You see a list of tasks that apply to your Mac, untick what you don't want, then confirm.
 - Removed files go to the Trash. Databases get a backup copy in the Trash before they change.
 - Undo puts back moved files, but not setting changes or database changes. The backup copies stay in the Trash folder if you need them.
@@ -425,7 +425,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Only what you choose, one item at a time, and only to the Trash. Important system and personal folders are refused.
 
-**In SafeSweep: changed.** `safesweep analyze` (or `safesweep analyze ~/Movies`)
+**In SweeperA: changed.** `sweepera analyze` (or `sweepera analyze ~/Movies`)
 - Menu: your home folder, Applications, old downloads (90+ days), big files (1 GB or more in your home folder), external drives, somewhere else.
 - Old downloads and big files: a list where nothing starts ticked. Big files skips the Trash, iCloud Drive, Photos and Final Cut libraries, and apps.
 - Browsing shows the 40 biggest items in a folder: look inside, show in Finder, or move to the Trash (one item, with a confirm).
@@ -448,7 +448,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Nothing. It only saves two display choices in `~/.config/mole/status_prefs`.
 
-**In SafeSweep: changed.** `safesweep status`
+**In SweeperA: changed.** `sweepera status`
 - Shows a health score (Good, OK or Needs attention), Mac model, uptime, CPU, memory, disk, battery and charge cycles, and the 5 busiest apps. Updates every 2 seconds; press q to quit.
 - `--once`: print it once and stop.
 - In the app: the Status tab updates every few seconds.
@@ -475,7 +475,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 - Folders changed in the last 7 days start unticked. Cloud folders get a warning.
 - Deletes for good.
 
-**In SafeSweep: changed.** `safesweep purge`
+**In SweeperA: changed.** `sweepera purge`
 - Same folders, minus cloud folders: Dropbox, Google Drive, OneDrive and iCloud Drive folders are skipped completely. No automatic search for other project folders; add them with `--paths` or More... > "Project folders for Purge".
 - A build folder counts only if the project file that makes it sits next to it (for example node_modules needs package.json and a lock file).
 - Skipped: folders with their own git, folders holding keys or certificates, projects in use right now, folders saved in git.
@@ -497,7 +497,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 - Nothing starts ticked. You pick.
 - Deletes for good.
 
-**In SafeSweep: changed.** `safesweep installer`
+**In SweeperA: changed.** `sweepera installer`
 - Same file types and places, two folders deep.
 - Goes to the Trash.
 - .dmg, .pkg, .mpkg and .xip files start **ticked**; .iso and .zip files, anything in Documents, and anything from the last day start unticked. Mole ticks nothing.
@@ -516,11 +516,11 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 - Makes a slim copy, checks it is still correctly signed and accepted by macOS's security check, then puts the original app in the Trash and the copy in its place.
 - Skips App Store apps, Apple apps, apps that are open, and apps not owned by you.
 
-**In SafeSweep: changed (experimental).** `safesweep slim`
+**In SweeperA: changed (experimental).** `sweepera slim`
 - Same idea and the same kinds of skips (Apple, App Store, open apps, apps owned by someone else). Only apps signed by a known developer.
 - Uses Apple's own copy tool to make the slim copy, checks the signature and macOS's security check, then moves the original to the Trash.
 - The list shows no sizes.
-- Undo can't put a slimmed app back, because the slim copy now sits in its place. To go back, move the slim app to the Trash and drag the original out of the "SafeSweep (date)" folder in the Trash into Applications.
+- Undo can't put a slimmed app back, because the slim copy now sits in its place. To go back, move the slim app to the Trash and drag the original out of the "SweeperA (date)" folder in the Trash into Applications.
 
 ---
 
@@ -532,7 +532,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Adds or removes one line in a system file, `/etc/pam.d/sudo_local`. On older macOS it edits `/etc/pam.d/sudo` and keeps one backup. Needs the password.
 
-**In SafeSweep: same.** `safesweep touchid` with the same words. Only on macOS 14 or newer, and it only edits `sudo_local`. It saves a dated backup copy each time.
+**In SweeperA: same.** `sweepera touchid` with the same words. Only on macOS 14 or newer, and it only edits `sudo_local`. It saves a dated backup copy each time.
 
 ---
 
@@ -544,7 +544,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Adds lines to your Terminal settings file (`~/.zshrc` or `~/.bash_profile`), or adds files for fish. Old Mole lines are replaced.
 
-**In SafeSweep: changed.** `safesweep completion`
+**In SweeperA: changed.** `sweepera completion`
 - zsh and bash only. No fish, no printed setup text.
 - Adds 3 lines to `~/.zshrc` or `~/.bash_profile` after saving a backup copy.
 - It asks first. In preview mode (or with `--dry-run`) it only says what it would add.
@@ -559,7 +559,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Replaces Mole's own files (through Homebrew if you installed it that way). May need the password.
 
-**In SafeSweep: changed.** `safesweep update` only tells you how: download the new version, open its folder in Terminal and run `bash install.sh`. Your protected list, settings and history are kept. SafeSweep never goes online by itself.
+**In SweeperA: changed.** `sweepera update` only tells you how: download the new version, open its folder in Terminal and run `bash install.sh`. Your protected list, settings and history are kept. SweeperA never goes online by itself.
 
 ---
 
@@ -571,10 +571,10 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Runs Homebrew's uninstall if needed. Deletes Mole's launchers and its cache folder for good. Removes its Tab completion lines. Moves its settings folder (`~/.config/mole`) to the Trash. Keeps its logs.
 
-**In SafeSweep: changed.** `safesweep remove`
-- Moves the `safesweep` command, the SafeSweep app, its settings folder (protected list, settings, undo records) and its log folder (history) to the Trash, in one "SafeSweep (date)" folder.
+**In SweeperA: changed.** `sweepera remove`
+- Moves the `sweepera` command, the SweeperA app, its settings folder (protected list, settings, undo records) and its log folder (history) to the Trash, in one "SweeperA (date)" folder.
 - Removes its lines from `~/.zshrc` and `~/.bash_profile` (backup kept).
-- Asks first. In preview mode (or with `--dry-run`) it only shows what it would move. After removal, `safesweep undo` is gone too; you can still drag items back from the Trash by hand.
+- Asks first. In preview mode (or with `--dry-run`) it only shows what it would move. After removal, `sweepera undo` is gone too; you can still drag items back from the Trash by hand.
 
 ---
 
@@ -586,7 +586,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Nothing.
 
-**In SafeSweep: changed.** `safesweep history` shows the last 60 runs: when, which command, how many items, size, and the Trash folder. No options. In the app: the Undo tab lists every past run, with **Put back**.
+**In SweeperA: changed.** `sweepera history` shows the last 60 runs: when, which command, how many items, size, and the Trash folder. No options. In the app: the Undo tab lists every past run, with **Put back**.
 
 ---
 
@@ -596,63 +596,63 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 
 **What it deletes / changes.** Nothing.
 
-**In SafeSweep: same.** `safesweep help` (or `-h`, `--help`), and `-h` after any command. `safesweep --version` (or `version`, `-v`, `-V`) prints the SafeSweep version, macOS version, chip type, free space and where SafeSweep is installed.
+**In SweeperA: same.** `sweepera help` (or `-h`, `--help`), and `-h` after any command. `sweepera --version` (or `version`, `-v`, `-V`) prints the SweeperA version, macOS version, chip type, free space and where SweeperA is installed.
 
 ---
 
 ## 16. Settings files and logs
 
-| Mole file | What it is | SafeSweep |
+| Mole file | What it is | SweeperA |
 |---|---|---|
-| `~/.config/mole/whitelist` | Things clean (and purge, slim) must skip | `~/Library/Application Support/SafeSweep/protected.txt`, edited with `safesweep protect`. Used by every command. |
+| `~/.config/mole/whitelist` | Things clean (and purge, slim) must skip | `~/Library/Application Support/SweeperA/protected.txt`, edited with `sweepera protect`. Used by every command. |
 | `~/.config/mole/whitelist_optimize` | Optimize tasks to skip | None. Untick the task instead. |
-| `~/.config/mole/purge_paths` | Folders purge searches | `purge-paths.txt` in the same SafeSweep folder (`safesweep purge --paths`). |
+| `~/.config/mole/purge_paths` | Folders purge searches | `purge-paths.txt` in the same SweeperA folder (`sweepera purge --paths`). |
 | `~/.config/mole/status_prefs` | Status display choices | None. |
-| `~/.config/mole/clean-list.txt` | List from a clean preview | `~/Library/Logs/SafeSweep/last-preview.txt` (from every list, not just clean). |
+| `~/.config/mole/clean-list.txt` | List from a clean preview | `~/Library/Logs/SweeperA/last-preview.txt` (from every list, not just clean). |
 | `install_channel`, `~/.cache/mole/...` | Update and speed-up data | None. |
-| `~/Library/Logs/mole/operations.log`, `deletions.log`, `mole.log` | What Mole did and deleted | `~/Library/Logs/SafeSweep/history.log`; items that could not be moved go to `not-moved.log`. |
-| Debug log | Extra detail with `--debug` | `~/Library/Logs/SafeSweep/debug.log`. |
+| `~/Library/Logs/mole/operations.log`, `deletions.log`, `mole.log` | What Mole did and deleted | `~/Library/Logs/SweeperA/history.log`; items that could not be moved go to `not-moved.log`. |
+| Debug log | Extra detail with `--debug` | `~/Library/Logs/SweeperA/debug.log`. |
 | `/etc/pam.d/sudo_local` | Touch ID setting | Same file. |
-| `/Library/MoleTrashStaging` | A system folder Mole uses to move admin files to the Trash | None. SafeSweep moves admin files after one password prompt. |
+| `/Library/MoleTrashStaging` | A system folder Mole uses to move admin files to the Trash | None. SweeperA moves admin files after one password prompt. |
 | Hidden switches (environment variables, e.g. `MOLE_DELETE_MODE`) | Change behaviour without options | None for normal use. Preview mode is saved in `settings.txt`. |
-| (none) | Undo records | `~/Library/Application Support/SafeSweep/runs/`, one file per run. |
+| (none) | Undo records | `~/Library/Application Support/SweeperA/runs/`, one file per run. |
 
 ---
 
-## 17. Only in SafeSweep
+## 17. Only in SweeperA
 
-**Undo: `safesweep undo`**
-- Shows past runs, newest first. Pick one, confirm, and its items go back where they were. `safesweep undo --last` picks the newest run.
+**Undo: `sweepera undo`**
+- Shows past runs, newest first. Pick one, confirm, and its items go back where they were. `sweepera undo --last` picks the newest run.
 - If something new already sits in an item's place, that item is skipped.
 - Items on another drive that Finder had to move: open the Trash, right-click them and choose Put Back.
 - Items are gone for good once the Trash is emptied.
 - Settings changes and database changes (from optimize) are not undone. Neither is slim (see section 9).
 - The app also shows an Undo button right after each run.
 
-**Empty the Trash: `safesweep empty-trash`**
-- Lists SafeSweep's folders in your Trash and how much space they hold, then asks you to confirm. It can't be undone. It shows free space before and after.
-- Only SafeSweep's own folders. Anything else in your Trash is left alone (Finder's Empty Trash is there for that).
+**Empty the Trash: `sweepera empty-trash`**
+- Lists SweeperA's folders in your Trash and how much space they hold, then asks you to confirm. It can't be undone. It shows free space before and after.
+- Only SweeperA's own folders. Anything else in your Trash is left alone (Finder's Empty Trash is there for that).
 - Preview mode is respected.
-- It only clears SafeSweep folders in your home Trash, not those on external drives.
+- It only clears SweeperA folders in your home Trash, not those on external drives.
 
-**Protected list: `safesweep protect`**
+**Protected list: `sweepera protect`**
 - Show, add, remove, or edit the list in TextEdit. One file or folder per line. `~` and `*` work, for example `~/Library/Caches/com.adobe.*`.
-- Every command skips anything on it. `safesweep clean --whitelist` and `safesweep optimize --whitelist` open it too.
+- Every command skips anything on it. `sweepera clean --whitelist` and `sweepera optimize --whitelist` open it too.
 
 **Preview mode**
 - On at the start, in the menu and the app. Turn it off in the main menu (it asks first).
 - While on, clean, uninstall, optimize, purge, installer, analyze, slim, touchid, empty-trash, completion and remove only show what they would do.
-- Undo and protect still work in preview mode, because they only put things back or change SafeSweep's own list. Undo asks first.
+- Undo and protect still work in preview mode, because they only put things back or change SweeperA's own list. Undo asks first.
 
-**Never-touch list**: built in and can't be changed. See "How `safesweep clean` works" in section 2.
+**Never-touch list**: built in and can't be changed. See "How `sweepera clean` works" in section 2.
 
 ---
 
 ## Appendix: row-by-row map of `mo clean`
 
-Every row code of Mole's clean, and what SafeSweep shows for it. Rows with the same result are grouped. "(unticked)" means the row starts unticked; "(password, unticked)" means it needs the admin password and starts unticked. Everything that is offered goes to the Trash.
+Every row code of Mole's clean, and what SweeperA shows for it. Rows with the same result are grouped. "(unticked)" means the row starts unticked; "(password, unticked)" means it needs the admin password and starts unticked. Everything that is offered goes to the Trash.
 
-| Mole row(s) | In SafeSweep |
+| Mole row(s) | In SweeperA |
 |---|---|
 | SYS-01 | System caches (old temp and log files) (password, unticked) |
 | SYS-02 | System crash reports (password, unticked) |
@@ -666,7 +666,7 @@ Every row code of Mole's clean, and what SafeSweep shows for it. Rows with the s
 | SYS-11 to SYS-14 | Left out: system databases in /private/var/db, too risky |
 | USR-01 | App caches (all other apps) |
 | USR-02 | App logs |
-| USR-03 | Left out: emptying the Trash is its own command (`safesweep empty-trash`) |
+| USR-03 | Left out: emptying the Trash is its own command (`sweepera empty-trash`) |
 | USR-04 to USR-05 | Recent items lists (unticked) |
 | USR-06 | Old Mail attachments (30+ days) |
 | USR-07 | Finder .DS_Store files (unticked) |
@@ -807,7 +807,7 @@ Every row code of Mole's clean, and what SafeSweep shows for it. Rows with the s
 | DEV-52 | Parcel cache |
 | DEV-53 | ESLint cache |
 | DEV-54 | Prettier cache |
-| DEV-55 to DEV-58 | Left out here: `safesweep purge` handles project folders |
+| DEV-55 to DEV-58 | Left out here: `sweepera purge` handles project folders |
 | DEV-59 | Xcode documentation cache (old) (password, unticked) |
 | DEV-60 | Xcode Simulator system cache (password, unticked) |
 | DEV-61 | Xcode XCTestDevices test data |
@@ -837,7 +837,7 @@ Every row code of Mole's clean, and what SafeSweep shows for it. Rows with the s
 | DEV-86 to DEV-87 | Cursor Agent old versions |
 | DEV-88 | GitHub Copilot CLI old versions |
 | DEV-89 | Claude Desktop old Claude Code copies |
-| DEV-90 | Left out: SafeSweep never stops programs |
+| DEV-90 | Left out: SweeperA never stops programs |
 | DEV-91 | Leftover test-browser profiles |
 | DEV-92 | PHP Composer cache (legacy) |
 | DEV-93 | PHP Composer cache |

@@ -1,4 +1,4 @@
-# Builds SafeSweep's .dmg on one of GitHub's Mac computers.
+# Builds SweeperA's .dmg on one of GitHub's Mac computers.
 # It runs by itself after each upload to GitHub, or by hand:
 #   Actions tab > "Build the .dmg" > Run workflow.
 # The finished .dmg is under "Artifacts" at the bottom of the run's page.
@@ -38,7 +38,7 @@ jobs:
         id: tests
         continue-on-error: true
         env:
-          SAFESWEEP_TEST_BASE: ${{ runner.temp }}
+          SWEEPERA_TEST_BASE: ${{ runner.temp }}
           KEEP: "1"
         run: bash tests/run-tests.sh
 
@@ -56,18 +56,56 @@ jobs:
         if: steps.tests.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: SafeSweep-dmg
+          name: SweeperA-dmg
           path: dist/*.dmg
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+      # A look at the real app on a real Mac: opens the app from the .dmg three
+      # times (light look, dark look, Status section) and takes a screenshot.
+      # It only looks: Preview mode is on and nothing is clicked. This is
+      # GitHub's own throwaway Mac. If screenshots aren't allowed, it is skipped.
+      - name: Take screenshots of the app (optional)
+        id: shots
+        if: steps.tests.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          mkdir -p shots
+          DMG=$(ls dist/*.dmg | head -n 1)
+          MNT=$(mktemp -d)
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT" > /dev/null
+          shot() {
+            name=$1; shift
+            open -n "$MNT/SweeperA.app" --args "$@"
+            sleep 8
+            screencapture -x "shots/$name.png" || true
+            pkill -x SweeperA || true
+            sleep 2
+          }
+          shot 1-light
+          shot 2-dark -AppleInterfaceStyle Dark
+          shot 3-status -SweeperAStartTab status
+          hdiutil detach "$MNT" > /dev/null || true
+          ls -l shots
+
+      - name: Upload the screenshots (optional)
+        if: steps.tests.outcome == 'success' && steps.shots.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screenshots
+          path: shots/*.png
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Save the test sandbox, so a failed test can be looked at
         if: always() && steps.tests.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: test-sandbox
-          path: ${{ runner.temp }}/safesweep-sandbox.*
+          path: ${{ runner.temp }}/sweepera-sandbox.*
           include-hidden-files: true
           retention-days: 7
 

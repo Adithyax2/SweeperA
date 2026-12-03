@@ -1,16 +1,16 @@
 #!/bin/bash
 # =============================================================================
-#  Build SafeSweep.app: the Mac app with the SafeSweep window.
+#  Build SweeperA.app: the Mac app with the SweeperA window.
 #  Run it ON YOUR MAC, from this folder, in Terminal:   bash make-app.sh
 #
 #  What it does (and nothing else):
 #   1. Turns app/main.swift (the small window program) into a Mac program
 #      for Apple Silicon and Intel Macs.
-#   2. Puts it in SafeSweep.app with the "safesweep" engine and the window's
+#   2. Puts it in SweeperA.app with the "sweepera" engine and the window's
 #      page (ui/app.html), plus your icon if you have one.
 #   3. Signs it for use on Macs (a free "ad-hoc" signature, needed on Apple Silicon).
 #  The app goes in the "build" folder here. It installs nothing, needs no
-#  password and deletes none of your files. An older build/SafeSweep.app goes
+#  password and deletes none of your files. An older build/SweeperA.app goes
 #  to the Trash.
 #
 #  It needs Apple's free Command Line Tools. If they are missing, this script
@@ -23,7 +23,7 @@
 # =============================================================================
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-SRC="$HERE/safesweep"
+SRC="$HERE/sweepera"
 SWIFT="$HERE/app/main.swift"
 PAGE="$HERE/ui/app.html"
 
@@ -45,10 +45,10 @@ done
 
 [ "$(uname -s)" = "Darwin" ] || fail "This must run on a Mac (it uses Mac-only tools). Nothing was made."
 [ "$(id -u)" != "0" ] || fail "Please run this as yourself (without sudo):  bash make-app.sh"
-[ -f "$SRC" ] || fail "Can't find the 'safesweep' file next to make-app.sh. Please run this from the SafeSweep folder."
-[ -f "$SWIFT" ] || fail "Can't find app/main.swift. Please run this from the SafeSweep folder. Nothing was made."
-[ -f "$PAGE" ] || fail "Can't find ui/app.html. Please run this from the SafeSweep folder. Nothing was made."
-/bin/bash -n "$SRC" || fail "The 'safesweep' file has a mistake in it (syntax check failed). Nothing was made."
+[ -f "$SRC" ] || fail "Can't find the 'sweepera' file next to make-app.sh. Please run this from the SweeperA folder."
+[ -f "$SWIFT" ] || fail "Can't find app/main.swift. Please run this from the SweeperA folder. Nothing was made."
+[ -f "$PAGE" ] || fail "Can't find ui/app.html. Please run this from the SweeperA folder. Nothing was made."
+/bin/bash -n "$SRC" || fail "The 'sweepera' file has a mistake in it (syntax check failed). Nothing was made."
 for t in lipo codesign plutil xattr; do
     command -v "$t" > /dev/null 2>&1 || fail "The Mac tool '$t' is missing. Nothing was made."
 done
@@ -66,37 +66,37 @@ if ! xcode-select -p > /dev/null 2>&1 || ! xcrun --find swiftc > /dev/null 2>&1;
     exit 2
 fi
 VERSION=$(sed -n 's/^SS_VERSION="\(.*\)"/\1/p' "$SRC" | head -n 1)
-[ -n "$VERSION" ] || fail "Can't read the version number from the 'safesweep' file. Nothing was made."
+[ -n "$VERSION" ] || fail "Can't read the version number from the 'sweepera' file. Nothing was made."
 
 if [ -n "$OUTDIR" ]; then
     [ -d "$OUTDIR" ] || fail "The folder $OUTDIR does not exist. Nothing was made."
     OUTDIR=$(cd "$OUTDIR" && pwd)
-    [ ! -e "$OUTDIR/SafeSweep.app" ] || fail "$OUTDIR already has a SafeSweep.app in it. Nothing was made."
-    FINAL="$OUTDIR/SafeSweep.app"
+    [ ! -e "$OUTDIR/SweeperA.app" ] || fail "$OUTDIR already has a SweeperA.app in it. Nothing was made."
+    FINAL="$OUTDIR/SweeperA.app"
 else
-    FINAL="$HERE/build/SafeSweep.app"
+    FINAL="$HERE/build/SweeperA.app"
 fi
 
 # A private work folder. Only this folder is cleared at the end.
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/safesweep-build.XXXXXX") || fail "Could not make a work folder. Nothing was made."
-cleanup() { case "$WORK" in */safesweep-build.*) rm -rf "$WORK" ;; esac; }
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/sweepera-build.XXXXXX") || fail "Could not make a work folder. Nothing was made."
+cleanup() { case "$WORK" in */sweepera-build.*) rm -rf "$WORK" ;; esac; }
 trap cleanup EXIT
-APP="$WORK/SafeSweep.app"
+APP="$WORK/SweeperA.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ui" || fail "Could not make a work folder. Nothing was made."
 
 say ""
-say "Building SafeSweep.app $VERSION"
+say "Building SweeperA.app $VERSION"
 say "------------------------------"
 
 # 1. The window program, for both kinds of Mac
 SDK=$(xcrun --sdk macosx --show-sdk-path 2> /dev/null)
-build_arch() {   # arm64 | x86_64  ->  $WORK/SafeSweep-<arch>
+build_arch() {   # arm64 | x86_64  ->  $WORK/SweeperA-<arch>
     if [ -n "$SDK" ]; then
-        xcrun swiftc -sdk "$SDK" -O -swift-version 5 -module-name SafeSweep -target "$1-apple-macos11.0" \
-            -o "$WORK/SafeSweep-$1" "$SWIFT" > "$WORK/swiftc-$1.log" 2>&1
+        xcrun swiftc -sdk "$SDK" -O -swift-version 5 -module-name SweeperA -target "$1-apple-macos11.0" \
+            -o "$WORK/SweeperA-$1" "$SWIFT" > "$WORK/swiftc-$1.log" 2>&1
     else
-        xcrun swiftc -O -swift-version 5 -module-name SafeSweep -target "$1-apple-macos11.0" \
-            -o "$WORK/SafeSweep-$1" "$SWIFT" > "$WORK/swiftc-$1.log" 2>&1
+        xcrun swiftc -O -swift-version 5 -module-name SweeperA -target "$1-apple-macos11.0" \
+            -o "$WORK/SweeperA-$1" "$SWIFT" > "$WORK/swiftc-$1.log" 2>&1
     fi
 }
 HOST=$(uname -m)
@@ -108,19 +108,19 @@ if ! build_arch "$HOST"; then
     cat "$WORK/swiftc-$HOST.log"
     fail "The Swift compiler could not build app/main.swift (the message above says why). Nothing was made."
 fi
-BIN="$APP/Contents/MacOS/SafeSweep"
-if build_arch "$OTHER" && lipo -create -output "$BIN" "$WORK/SafeSweep-$HOST" "$WORK/SafeSweep-$OTHER" 2> /dev/null; then
+BIN="$APP/Contents/MacOS/SweeperA"
+if build_arch "$OTHER" && lipo -create -output "$BIN" "$WORK/SweeperA-$HOST" "$WORK/SweeperA-$OTHER" 2> /dev/null; then
     FOR="Apple Silicon and Intel Macs"
 else
-    cp "$WORK/SafeSweep-$HOST" "$BIN" || fail "Could not copy the window program into the app. Nothing was made."
+    cp "$WORK/SweeperA-$HOST" "$BIN" || fail "Could not copy the window program into the app. Nothing was made."
     FOR="$HOST Macs only: the $OTHER part could not be built"
 fi
 chmod 755 "$BIN"
 
 # 2. The engine, the window's page, the settings file and the icon
-cp "$SRC" "$APP/Contents/Resources/safesweep" && chmod 755 "$APP/Contents/Resources/safesweep" &&
+cp "$SRC" "$APP/Contents/Resources/sweepera" && chmod 755 "$APP/Contents/Resources/sweepera" &&
     cp "$PAGE" "$APP/Contents/Resources/ui/app.html" ||
-    fail "Could not copy SafeSweep's files into the app. Nothing was made."
+    fail "Could not copy SweeperA's files into the app. Nothing was made."
 
 ICON="" ICON_FROM=""
 if [ -f "$HERE/icon.icns" ]; then
@@ -151,15 +151,15 @@ cat > "$APP/Contents/Info.plist" << EOF
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>SafeSweep</string>
+	<string>SweeperA</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.safesweep.app</string>
+	<string>com.sweepera.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>SafeSweep</string>
+	<string>SweeperA</string>
 	<key>CFBundleDisplayName</key>
-	<string>SafeSweep</string>
+	<string>SweeperA</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -173,10 +173,12 @@ $ICON_LINES
 	<string>public.app-category.utilities</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Designed by Adithya.G</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>SafeSweep uses Finder to move items to the Trash and to show them to you.</string>
+	<string>SweeperA uses Finder to move items to the Trash and to show them to you.</string>
 </dict>
 </plist>
 EOF
@@ -199,21 +201,21 @@ say "3. Signed the app"
 if [ -z "$OUTDIR" ]; then
     mkdir -p "$HERE/build" || fail "Could not make the 'build' folder. Nothing was made."
     if [ -e "$FINAL" ]; then
-        OLD="$HOME/.Trash/SafeSweep (old build $(date '+%Y-%m-%d %H.%M.%S')).app"
-        mv "$FINAL" "$OLD" || fail "Could not move the old build/SafeSweep.app to the Trash. Please drag it to the Trash yourself and run this again."
-        say "   The old build/SafeSweep.app was moved to the Trash."
+        OLD="$HOME/.Trash/SweeperA (old build $(date '+%Y-%m-%d %H.%M.%S')).app"
+        mv "$FINAL" "$OLD" || fail "Could not move the old build/SweeperA.app to the Trash. Please drag it to the Trash yourself and run this again."
+        say "   The old build/SweeperA.app was moved to the Trash."
     fi
 fi
 mv "$APP" "$FINAL" || fail "Could not move the finished app to $FINAL."
 
 if [ "$QUIET" = "1" ]; then
-    printf 'Built SafeSweep.app (for %s%s)\n' "$FOR" "${ICON_FROM:+, with your $ICON_FROM}"
+    printf 'Built SweeperA.app (for %s%s)\n' "$FOR" "${ICON_FROM:+, with your $ICON_FROM}"
 else
     say ""
-    say "Done: build/SafeSweep.app (for $FOR)"
+    say "Done: build/SweeperA.app (for $FOR)"
     say ""
-    say "Try it: open the build folder in Finder and double-click SafeSweep."
-    say "It starts in Preview mode (the yellow button at the top right): it only"
+    say "Try it: open the build folder in Finder and double-click SweeperA."
+    say "It starts in Preview mode (the switch at the bottom of the sidebar): it only"
     say "shows what it would do and moves nothing."
     say "To make the file for Gumroad, run:   bash make-dmg.sh"
 fi

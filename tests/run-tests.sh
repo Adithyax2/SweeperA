@@ -1,57 +1,57 @@
 #!/bin/bash
 # =============================================================================
-#  SafeSweep test kit.
+#  SweeperA test kit.
 #
 #  Builds a FAKE home folder and FAKE system folders inside a new sandbox
-#  folder, then runs SafeSweep against them. Your real files are never used:
-#  SafeSweep's test mode refuses any path outside the sandbox.
+#  folder, then runs SweeperA against them. Your real files are never used:
+#  SweeperA's test mode refuses any path outside the sandbox.
 #
 #  Run:   bash tests/run-tests.sh            (on a Mac or any computer with bash)
 #  Keep the sandbox for a look afterwards:   KEEP=1 bash tests/run-tests.sh
 # =============================================================================
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-APP="$HERE/../safesweep"
-BASE="${SAFESWEEP_TEST_BASE:-${TMPDIR:-/tmp}}"
+APP="$HERE/../sweepera"
+BASE="${SWEEPERA_TEST_BASE:-${TMPDIR:-/tmp}}"
 # On Windows (Git Bash) turn C:/x into /c/x, so paths look like Mac paths.
 command -v cygpath > /dev/null 2>&1 && BASE=$(cygpath -u "$BASE")
 # On a Mac, TMPDIR ends with "/". Drop it, so sandbox paths have no "//" in them.
 BASE="${BASE%/}"
-ROOT=$(mktemp -d "$BASE/safesweep-sandbox.XXXXXX") || exit 1
-case "$ROOT" in */safesweep-sandbox.*) ;; *) echo "odd sandbox path, stopping"; exit 1 ;; esac
+ROOT=$(mktemp -d "$BASE/sweepera-sandbox.XXXXXX") || exit 1
+case "$ROOT" in */sweepera-sandbox.*) ;; *) echo "odd sandbox path, stopping"; exit 1 ;; esac
 H="$ROOT/home"; S="$ROOT/sys"
-# The Mac app runs SafeSweep with the Mac's own /bin/bash (version 3.2), so the tests do too.
-if [ -n "${SAFESWEEP_BASH:-}" ]; then SS_BASH="$SAFESWEEP_BASH"
+# The Mac app runs SweeperA with the Mac's own /bin/bash (version 3.2), so the tests do too.
+if [ -n "${SWEEPERA_BASH:-}" ]; then SS_BASH="$SWEEPERA_BASH"
 elif [ "$(uname -s)" = "Darwin" ]; then SS_BASH=/bin/bash
 else SS_BASH=bash; fi
 PASS=0; FAIL=0; FAILED=""
 
 cleanup() {
     if [ "${KEEP:-0}" = "1" ]; then echo "Sandbox kept at: $ROOT"; return; fi
-    case "$ROOT" in */safesweep-sandbox.*) rm -rf "$ROOT" ;; esac
+    case "$ROOT" in */sweepera-sandbox.*) rm -rf "$ROOT" ;; esac
 }
 trap cleanup EXIT
 
 ok() { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); FAILED="$FAILED
   - $1"; printf '  FAIL  %s\n' "$1"; show_why; }
-# After a failed check, show what SafeSweep printed (once per command, first 15 failures only).
+# After a failed check, show what SweeperA printed (once per command, first 15 failures only).
 RUNS=0; SHOWN=-1; LAST_KIND=""
 show_why() {
     [ "$FAIL" -le 15 ] && [ "$SHOWN" != "$RUNS" ] || return 0
     SHOWN=$RUNS
     case "$LAST_KIND" in
-        run) echo "        SafeSweep printed (last lines):"; tail -n 15 "$ROOT/last-output.txt" | sed 's/^/        | /' ;;
-        api) echo "        SafeSweep answered:"; cut -c1-600 "$ROOT/api.json" | sed 's/^/        | /'
+        run) echo "        SweeperA printed (last lines):"; tail -n 15 "$ROOT/last-output.txt" | sed 's/^/        | /' ;;
+        api) echo "        SweeperA answered:"; cut -c1-600 "$ROOT/api.json" | sed 's/^/        | /'
              if [ -s "$ROOT/api.err" ]; then echo "        and printed these errors:"; tail -n 10 "$ROOT/api.err" | sed 's/^/        | /'; fi ;;
     esac
 }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }   # name, test
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
 gone() { ! exists "$1"; }
-in_trash() {   # original path under home -> 0 if it is inside a SafeSweep Trash folder
+in_trash() {   # original path under home -> 0 if it is inside a SweeperA Trash folder
     local rel="${1#"$H"/}" d
-    for d in "$H/.Trash/SafeSweep "*; do [ -e "$d/Home/$rel" ] && return 0; done
+    for d in "$H/.Trash/SweeperA "*; do [ -e "$d/Home/$rel" ] && return 0; done
     return 1
 }
 . "$HERE/fake-mac.sh"   # helpers (mk, mkbig, mkapp...), stand-in programs and the fake Mac
@@ -65,28 +65,28 @@ run() {   # answers command...  (answers are typed in, one per line)
 out_has() { grep -F -q -- "$1" "$ROOT/last-output.txt"; }
 
 
-# Every file and folder, except SafeSweep's own log and settings folders.
+# Every file and folder, except SweeperA's own log and settings folders.
 snapshot() {
-    (cd "$ROOT" && find home sys -print | grep -v -e 'Library/Logs/SafeSweep' -e 'Library/Application Support/SafeSweep' | LC_ALL=C sort) > "$1"
+    (cd "$ROOT" && find home sys -print | grep -v -e 'Library/Logs/SweeperA' -e 'Library/Application Support/SweeperA' | LC_ALL=C sort) > "$1"
 }
 
 echo
-echo "SafeSweep tests (sandbox: $ROOT)"
-echo "Running SafeSweep with: $SS_BASH (version $("$SS_BASH" -c 'echo $BASH_VERSION'))"
+echo "SweeperA tests (sandbox: $ROOT)"
+echo "Running SweeperA with: $SS_BASH (version $("$SS_BASH" -c 'echo $BASH_VERSION'))"
 echo
 echo "1. Basic commands"
-run "" --version;        check "version prints" 'out_has "SafeSweep version"'
+run "" --version;        check "version prints" 'out_has "SweeperA version"'
 run "" --help;           check "help lists the commands" 'out_has "uninstall" && out_has "empty-trash"'
 run "" clean --help;     check "clean help" 'out_has "--external"'
 run "" nonsense;         check "unknown command is refused" '[ "$(cat "$ROOT/last-rc.txt")" = "2" ]'
-# Every part of SafeSweep must load in the bash that runs it. (Odd text can make the
+# Every part of SweeperA must load in the bash that runs it. (Odd text can make the
 # Mac's old bash 3.2 quietly skip whole parts of a script, with no error at all.)
 grep -v -x 'ss_main "$@"' "$APP" > "$ROOT/parts.sh"
 grep -E '^[a-z_]+\(\) *\{' "$APP" | sed 's/().*//' | LC_ALL=C sort -u > "$ROOT/parts-want.txt"
 "$SS_BASH" -c '. "$1" > /dev/null 2>&1; declare -F' _ "$ROOT/parts.sh" < /dev/null | awk '{ print $3 }' | LC_ALL=C sort -u > "$ROOT/parts-have.txt"
 LC_ALL=C comm -23 "$ROOT/parts-want.txt" "$ROOT/parts-have.txt" > "$ROOT/parts-missing.txt"
 LAST_KIND=""
-check "every part of SafeSweep loads in this bash" '[ -s "$ROOT/parts-want.txt" ] && [ ! -s "$ROOT/parts-missing.txt" ]'
+check "every part of SweeperA loads in this bash" '[ -s "$ROOT/parts-want.txt" ] && [ ! -s "$ROOT/parts-missing.txt" ]'
 if [ -s "$ROOT/parts-missing.txt" ]; then echo "        not loaded: $(tr '\n' ' ' < "$ROOT/parts-missing.txt")"; fi
 check "JSON lists are built in their own step (bash 3.2 rule)" '! grep -n -E "\"[^\"]*\\\$\(jawk" "$APP"'
 
@@ -97,8 +97,8 @@ run "\n" clean --dry-run
 snapshot "$ROOT/after.txt"
 check "dry run changed no file" 'cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
 check "dry run says PREVIEW ONLY" 'out_has "PREVIEW ONLY"'
-check "preview list file was written" '[ -s "$L/Logs/SafeSweep/last-preview.txt" ]'
-P="$L/Logs/SafeSweep/last-preview.txt"
+check "preview list file was written" '[ -s "$L/Logs/SweeperA/last-preview.txt" ]'
+P="$L/Logs/SweeperA/last-preview.txt"
 check "preview lists a normal cache" 'grep -F -q "com.example.someapp" "$P"'
 check "preview lists Adobe Media Cache" 'grep -F -q "Media Cache Files/clip.cfa" "$P"'
 check "preview lists DaVinci CacheClip" 'grep -F -q "CacheClip/x.dvcc" "$P"'
@@ -132,8 +132,8 @@ check "protected item stayed" 'exists "$L/Caches/com.example.keepme/x"'
 check "keychain, Mail, documents stayed" 'exists "$L/Keychains/login.keychain-db" && exists "$L/Mail/V10/x.emlx" && exists "$H/Documents/Project.prproj"'
 check "unticked items (password items, dead services) stayed" 'exists "$S/Library/Logs/DiagnosticReports/kernel_2019.panic" && exists "$S/Library/LaunchDaemons/com.goneapp.daemon.plist"'
 check "a download in progress stayed" 'exists "$H/Downloads/new.part"'
-check "a run record (for Undo) was written" '[ -n "$(ls "$L/Application Support/SafeSweep/runs/" 2>/dev/null)" ]'
-check "history log was written" 'grep -q "clean" "$L/Logs/SafeSweep/history.log"'
+check "a run record (for Undo) was written" '[ -n "$(ls "$L/Application Support/SweeperA/runs/" 2>/dev/null)" ]'
+check "history log was written" 'grep -q "clean" "$L/Logs/SweeperA/history.log"'
 check "summary says where things went" 'out_has "in your Trash"'
 
 echo
@@ -142,13 +142,13 @@ run "yes\n" undo --last
 check "the normal cache is back" 'exists "$L/Caches/com.example.someapp/Cache.db"'
 check "Adobe Media Cache is back" 'exists "$L/Application Support/Adobe/Common/Media Cache Files/clip.cfa"'
 check "nothing of it is left in the Trash" '! in_trash "$L/Caches/com.example.someapp"'
-check "run record marked as restored" '[ -n "$(ls "$L/Application Support/SafeSweep/runs/" | grep restored)" ]'
+check "run record marked as restored" '[ -n "$(ls "$L/Application Support/SweeperA/runs/" | grep restored)" ]'
 
 echo
 echo "6. Clean with everything ticked (a = all), including password items"
 run "a\n\nyes\n" clean
 check "leftover of a deleted app went to the Trash" 'in_trash "$L/Saved Application State/com.goneapp.main.savedState"'
-check "dead system service went to the Trash (admin step)" 'gone "$S/Library/LaunchDaemons/com.goneapp.daemon.plist" && ls "$H/.Trash/"SafeSweep*/Computer/Library/LaunchDaemons/com.goneapp.daemon.plist > /dev/null 2>&1'
+check "dead system service went to the Trash (admin step)" 'gone "$S/Library/LaunchDaemons/com.goneapp.daemon.plist" && ls "$H/.Trash/"SweeperA*/Computer/Library/LaunchDaemons/com.goneapp.daemon.plist > /dev/null 2>&1'
 check "Chrome caches still stayed" 'exists "$L/Caches/Google/Chrome/Default/Cache/f"'
 check "password manager cache still stayed" 'exists "$L/Caches/com.agilebits.onepassword7/x"'
 
@@ -171,23 +171,23 @@ mkbig "$L/Caches/com.example.oldeditor/c" 9000
 plist "$L/Preferences/com.example.oldeditor.plist" "x"
 mkbig "$L/Application Support/com.example.oldeditor/db" 9000
 run "\nyes\n" uninstall "Old Editor"
-check "the app went to the Trash" 'gone "$S/Applications/Old Editor.app" && ls -d "$H/.Trash/"SafeSweep*/Computer/Applications/"Old Editor.app" > /dev/null 2>&1'
+check "the app went to the Trash" 'gone "$S/Applications/Old Editor.app" && ls -d "$H/.Trash/"SweeperA*/Computer/Applications/"Old Editor.app" > /dev/null 2>&1'
 check "its cache and settings went too" 'in_trash "$L/Caches/com.example.oldeditor" && in_trash "$L/Preferences/com.example.oldeditor.plist"'
 run "" uninstall Safari
 check "Apple's Safari is never offered" 'exists "$S/Applications/Safari.app"'
 
 echo
-echo "10. Empty Trash: only SafeSweep's own folders, after typing the exact words"
+echo "10. Empty Trash: only SweeperA's own folders, after typing the exact words"
 mkbig "$H/.Trash/my-own-thing.txt" 3000
 run "yes\n" empty-trash --dry-run
-check "preview shows the folders and the size, deletes nothing" 'out_has "PREVIEW ONLY" && out_has "SafeSweep 20" && out_has "hold about" && [ -n "$(ls -d "$H/.Trash/"SafeSweep* 2>/dev/null)" ]'
+check "preview shows the folders and the size, deletes nothing" 'out_has "PREVIEW ONLY" && out_has "SweeperA 20" && out_has "hold about" && [ -n "$(ls -d "$H/.Trash/"SweeperA* 2>/dev/null)" ]'
 run "no\n" empty-trash
-check "answering no deletes nothing" '[ -n "$(ls -d "$H/.Trash/"SafeSweep* 2>/dev/null)" ]'
+check "answering no deletes nothing" '[ -n "$(ls -d "$H/.Trash/"SweeperA* 2>/dev/null)" ]'
 run "delete them for good\n" empty-trash
-check "wrong words (not 'yes') delete nothing" '[ -n "$(ls -d "$H/.Trash/"SafeSweep* 2>/dev/null)" ]'
+check "wrong words (not 'yes') delete nothing" '[ -n "$(ls -d "$H/.Trash/"SweeperA* 2>/dev/null)" ]'
 check "there is no 'empty the whole Trash' choice" '! out_has "whole Trash"'
 run "yes\n" empty-trash
-check "SafeSweep folders in the Trash are gone" '[ -z "$(ls -d "$H/.Trash/"SafeSweep* 2>/dev/null)" ]'
+check "SweeperA folders in the Trash are gone" '[ -z "$(ls -d "$H/.Trash/"SweeperA* 2>/dev/null)" ]'
 check "your own item in the Trash stayed" 'exists "$H/.Trash/my-own-thing.txt"'
 
 echo
@@ -231,17 +231,17 @@ check "osascript (dialogs) was never needed in Terminal mode" '[ ! -s "$ROOT/osa
 
 echo
 echo "15. Preview mode also covers Remove and Tab completion"
-mkbig "$H/.local/bin/safesweep" 2000
+mkbig "$H/.local/bin/sweepera" 2000
 snapshot "$ROOT/before.txt"
 run "yes\n" remove --dry-run
-check "remove --dry-run moves nothing" 'out_has "PREVIEW ONLY" && exists "$H/.local/bin/safesweep" && exists "$L/Application Support/SafeSweep"'
+check "remove --dry-run moves nothing" 'out_has "PREVIEW ONLY" && exists "$H/.local/bin/sweepera" && exists "$L/Application Support/SweeperA"'
 run "yes\n" completion --dry-run
-check "completion --dry-run changes no file" 'out_has "PREVIEW ONLY" && ! grep -q "SafeSweep" "$H/.zshrc" "$H/.bash_profile" 2> /dev/null'
+check "completion --dry-run changes no file" 'out_has "PREVIEW ONLY" && ! grep -q "SweeperA" "$H/.zshrc" "$H/.bash_profile" 2> /dev/null'
 snapshot "$ROOT/after.txt"
 check "no file changed at all" 'cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
 
 echo
-echo "16. App mode (the requests the SafeSweep window sends)"
+echo "16. App mode (the requests the SweeperA window sends)"
 # One request: the JSON answer goes to api.json, other text to api.err.
 api() { RUNS=$((RUNS + 1)); LAST_KIND=api; "$SS_BASH" "$APP" api "$@" > "$ROOT/api.json" 2> "$ROOT/api.err"; echo $? > "$ROOT/api-rc.txt"; }
 api_has() { grep -F -q -- "$1" "$ROOT/api.json"; }
@@ -326,7 +326,7 @@ mkbig "$L/Caches/com.example.apitester/c" 9000
 api info
 check "info answers with one line of valid JSON" 'json_valid && api_has "\"ok\":true" && api_has "\"test\":true"'
 api set-preview on
-check "set-preview on is saved" 'api_has "\"preview\":true" && grep -q "^preview=on" "$L/Application Support/SafeSweep/settings.txt"'
+check "set-preview on is saved" 'api_has "\"preview\":true" && grep -q "^preview=on" "$L/Application Support/SweeperA/settings.txt"'
 api scan clean
 check "scan clean lists groups as valid JSON" 'json_valid && api_has "\"groups\":[{" && api_has "~/Library/Caches/com.example.apitest"'
 check "scan clean leaves out protected and never-touch items" '! api_has "com.example.keepme" && ! api_has "onepassword" && ! api_has "Keychains"'
@@ -347,11 +347,11 @@ check "the same scan can't be used twice" 'api_has "\"ok\":false" && api_has "sc
 # A fresh cache, so the next scan has something in it (earlier parts cleaned the rest).
 mkbig "$L/Caches/com.example.apitest2/blob" 30000
 api scan clean
-mv "$L/Application Support/SafeSweep/app-session/clean/meta.tsv" "$ROOT/meta.tsv"
-printf 'clean\t1000\n' > "$L/Application Support/SafeSweep/app-session/clean/meta.tsv"
+mv "$L/Application Support/SweeperA/app-session/clean/meta.tsv" "$ROOT/meta.tsv"
+printf 'clean\t1000\n' > "$L/Application Support/SweeperA/app-session/clean/meta.tsv"
 api apply clean "$(all_groups)" --confirmed
 check "a scan older than an hour is refused" 'api_has "\"ok\":false" && api_has "more than an hour old"'
-mv "$ROOT/meta.tsv" "$L/Application Support/SafeSweep/app-session/clean/meta.tsv"
+mv "$ROOT/meta.tsv" "$L/Application Support/SweeperA/app-session/clean/meta.tsv"
 api apply clean "999999" --confirmed
 check "group numbers that don't exist are ignored" 'api_has "\"ok\":false" && api_has "Nothing is ticked"'
 
@@ -406,15 +406,15 @@ check "the JSON answer is never mixed with other text" '[ "$(awk "END { print NR
 
 mkbig "$H/.Trash/my own file.txt" 2000
 api trash-folders
-check "trash-folders lists SafeSweep's folders in the Trash" 'json_valid && api_has "\"folders\":[{"'
+check "trash-folders lists SweeperA's folders in the Trash" 'json_valid && api_has "\"folders\":[{"'
 api empty-trash
-check "empty-trash without --confirmed deletes nothing" 'json_valid && api_has "\"preview\":true" && ls -d "$H/.Trash/SafeSweep "* > /dev/null 2>&1'
+check "empty-trash without --confirmed deletes nothing" 'json_valid && api_has "\"preview\":true" && ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1'
 api set-preview on
 api empty-trash --confirmed
-check "Preview mode on: empty-trash --confirmed deletes nothing" 'api_has "\"preview\":true" && ls -d "$H/.Trash/SafeSweep "* > /dev/null 2>&1'
+check "Preview mode on: empty-trash --confirmed deletes nothing" 'api_has "\"preview\":true" && ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1'
 api set-preview off
 api empty-trash --confirmed
-check "empty-trash --confirmed deletes only SafeSweep's folders" 'json_valid && api_has "\"preview\":false" && ! ls -d "$H/.Trash/SafeSweep "* > /dev/null 2>&1 && exists "$H/.Trash/my own file.txt"'
+check "empty-trash --confirmed deletes only SweeperA's folders" 'json_valid && api_has "\"preview\":false" && ! ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1 && exists "$H/.Trash/my own file.txt"'
 api set-preview on
 
 echo

@@ -3,246 +3,408 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <!-- Nothing is ever loaded from the internet: no outside scripts, styles, fonts or pictures. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'">
-<title>SafeSweep</title>
+<title>SweeperA</title>
 <!--
-  SafeSweep's app window. The Mac app (app/main.swift) shows this page and
-  passes each request to the safesweep script ("safesweep api ..."), which
-  does all the real work and all the safety checks.
-  tests/ui-dev-server.py shows the same page in a normal browser, connected
-  to a fake Mac inside a sandbox folder, for testing.
+  SweeperA's app window. Designed by Adithya.G.
+  The Mac app (app/main.swift) shows this page and passes each request to the
+  sweepera script ("sweepera api ..."), which does all the real work and all
+  the safety checks. tests/ui-dev-server.py shows the same page in a normal
+  browser, connected to a fake Mac inside a sandbox folder, for testing.
+
+  The look follows Apple's own Mac apps: a glass sidebar, the system font and
+  colours, light and dark mode (it follows the Mac's setting), and gentle
+  spring animations, which calm down when "Reduce motion" is on.
 -->
 <style>
 :root{
-  --page1:#cdd6e8; --page2:#ece8e1;
-  --bg1:#232c4a; --bg2:#151b30; --glow:rgba(96,132,255,.22);
-  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
-  --text:#eef1fb; --muted:#a3abc4; --dim:#6f7894;
-  --row:rgba(255,255,255,.035); --row-hover:rgba(255,255,255,.065);
-  --accent:#8fb4ff; --accent-ink:#0e1a44; --accent-soft:rgba(143,180,255,.16);
-  --amber:#f5c26b; --amber-soft:rgba(245,194,107,.14); --coral:#f08a7e;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  color-scheme:light dark;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --smooth:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.42,.64,1);
+  --bg:#f5f5f7; --group:#fff; --side:rgba(238,238,242,.66); --side-line:rgba(0,0,0,.08); --side-hi:rgba(255,255,255,.75);
+  --label:#1d1d1f; --label2:rgba(60,60,67,.76); --label3:rgba(60,60,67,.5);
+  --sep:rgba(60,60,67,.12); --fill:rgba(120,120,128,.15); --fill2:rgba(120,120,128,.09); --hover:rgba(120,120,128,.08); --track:rgba(120,120,128,.17);
+  --blue:#007aff; --green:#34c759; --orange:#ff9500; --red:#ff3b30; --purple:#af52de; --indigo:#5856d6; --teal:#30b0c7;
+  --accent:var(--blue); --focus:rgba(0,122,255,.45);
+  --glass:rgba(250,250,252,.86); --cbg:#fff; --cline:rgba(0,0,0,.24); --thumb:#fff;
+  --shadow:0 0 0 .5px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+  --pop:0 0 0 .5px rgba(0,0,0,.14),0 22px 60px rgba(0,0,0,.2),0 4px 14px rgba(0,0,0,.08);
+  --amber-ink:#975a00; --amber-bg:rgba(255,204,0,.2); --dim:rgba(0,0,0,.16); --aura:.2;
 }
-.win[data-tab=apps]{--bg1:#2a2550;--bg2:#1a1733;--glow:rgba(150,120,255,.22)}
-.win[data-tab=optimize]{--bg1:#252b3f;--bg2:#171a27;--glow:rgba(175,190,225,.15)}
-.win[data-tab=analyze]{--bg1:#1c2d4a;--bg2:#121b2f;--glow:rgba(80,170,240,.16)}
-.win[data-tab=status]{--bg1:#1e2442;--bg2:#13172a;--glow:rgba(110,130,255,.12)}
-.win[data-tab=undo]{--bg1:#232a46;--bg2:#161b30;--glow:rgba(120,150,255,.12)}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#1e1e20; --group:#2b2b2e; --side:rgba(52,52,57,.58); --side-line:rgba(255,255,255,.09); --side-hi:rgba(255,255,255,.07);
+    --label:#f5f5f7; --label2:rgba(235,235,245,.7); --label3:rgba(235,235,245,.42);
+    --sep:rgba(255,255,255,.08); --fill:rgba(120,120,128,.32); --fill2:rgba(120,120,128,.2); --hover:rgba(255,255,255,.05); --track:rgba(120,120,128,.3);
+    --blue:#0a84ff; --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --purple:#bf5af2; --indigo:#5e5ce6; --teal:#40c8e0;
+    --focus:rgba(10,132,255,.6);
+    --glass:rgba(44,44,48,.88); --cbg:rgba(255,255,255,.1); --cline:rgba(255,255,255,.24); --thumb:#68686e;
+    --shadow:0 0 0 .5px rgba(255,255,255,.06),0 1px 3px rgba(0,0,0,.3);
+    --pop:0 0 0 .5px rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.55);
+    --amber-ink:#ffd60a; --amber-bg:rgba(255,214,10,.14); --dim:rgba(0,0,0,.4); --aura:.26;
+  }
+}
 *{box-sizing:border-box}
-html,body{margin:0;font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased}
-body{min-height:100vh;display:grid;place-items:center;padding:28px;background:linear-gradient(135deg,var(--page1),var(--page2));-webkit-user-select:none;user-select:none;cursor:default}
+html,body{margin:0;height:100%}
+body{font:13px/1.4 var(--font);color:var(--label);-webkit-font-smoothing:antialiased;background:var(--bg);-webkit-user-select:none;user-select:none;cursor:default}
 .paths,.lede,.files span,.sheet ul,.sheet p,details.failed{-webkit-user-select:text;user-select:text}
-button{font:inherit;color:inherit;cursor:pointer}
-.win{position:relative;width:min(1040px,100%);height:680px;border-radius:14px;border:1px solid rgba(0,0,0,.4);
-  background:radial-gradient(55% 45% at 50% 36%,var(--glow),transparent 70%),linear-gradient(180deg,var(--bg1),var(--bg2));
-  box-shadow:0 40px 90px rgba(20,28,60,.38),inset 0 1px 0 rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden}
-/* inside the Mac app the page is the whole window (macOS draws the frame and buttons) */
-body.native{padding:0;display:block;min-height:0;background:#151b30}
-body.native .win{width:100vw;height:100vh;border-radius:0;border:0;box-shadow:none}
-body.native .lights{visibility:hidden}
-body.native .bar{height:48px}
-body.native .caption{display:none}
-.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:60px;padding:0 16px}
-.lights{display:flex;gap:8px;align-self:start;margin-top:13px}.lights i{width:12px;height:12px;border-radius:50%;display:block}
-.tabs{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
-.tabs .mark{width:26px;height:26px;margin:0 6px 0 2px}
-.tab{border:0;background:transparent;padding:6px 15px;border-radius:999px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-.tab:hover{color:var(--text)}
-.tab.on{background:#fff;color:#141a2e;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.right{display:flex;justify-content:flex-end}
-.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:rgba(255,255,255,.04);border-radius:999px;padding:5px 12px;font-family:var(--mono);font-size:11px;color:var(--muted)}
-.pill.preview{background:var(--amber-soft);border-color:rgba(245,194,107,.35);color:var(--amber)}
-.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+button{font:inherit;color:inherit;cursor:default}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+
+/* ---------- the window (in a browser it is drawn on a desktop; in the Mac app it IS the window) ---------- */
+.stage{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;
+  background:radial-gradient(110% 80% at 0% 0%,#c3d4ff 0%,transparent 58%),radial-gradient(90% 70% at 100% 100%,#f7d3e4 0%,transparent 60%),linear-gradient(135deg,#e6ebf7,#f4ede6)}
+@media (prefers-color-scheme:dark){.stage{background:radial-gradient(110% 80% at 0% 0%,#22306a 0%,transparent 58%),radial-gradient(90% 70% at 100% 100%,#4a2142 0%,transparent 60%),linear-gradient(135deg,#0e1221,#1b1420)}}
+.win{position:relative;overflow:hidden;overflow:clip;background:var(--bg);width:min(1040px,100%);height:680px;border-radius:16px;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.3),0 30px 80px rgba(16,22,48,.35),inset 0 0 0 .5px rgba(255,255,255,.08)}
+body.native .stage{padding:0;display:block;background:none}
+body.native .win{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+body.native .lights,body.native .caption{display:none}
+.caption{max-width:1040px;margin:14px auto 0;font-size:12px;color:rgba(0,0,0,.5);text-align:center}
+@media (prefers-color-scheme:dark){.caption{color:rgba(255,255,255,.5)}}
+.auras{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.aura{position:absolute;left:-90px;top:-110px;width:380px;height:380px;border-radius:50%;background-color:var(--blue);opacity:var(--aura);filter:blur(80px);transition:background-color .9s var(--smooth);pointer-events:none}
+.aura.b{top:auto;bottom:-170px;left:-50px;width:320px;height:320px;opacity:calc(var(--aura) * .55)}
+
+/* ---------- sidebar (floating glass, like macOS Tahoe) ---------- */
+.side{position:absolute;left:8px;top:8px;bottom:8px;width:216px;z-index:2;border-radius:14px;padding:46px 10px 10px;display:flex;flex-direction:column;
+  background:var(--side);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);
+  box-shadow:inset 0 0 0 .5px var(--side-line),inset 0 1px 0 var(--side-hi),0 2px 12px rgba(0,0,0,.05)}
+.lights{position:absolute;left:12px;top:12px;display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.nav{position:relative}
+.navh{font-size:11px;font-weight:600;color:var(--label3);padding:12px 10px 4px}
+.navh:first-of-type{padding-top:4px}
+.item{position:relative;z-index:1;display:flex;align-items:center;gap:9px;width:100%;height:32px;padding:0 8px;margin:1px 0;border:0;border-radius:9px;background:transparent;font-size:13px;color:var(--label);text-align:left;transition:color .25s,background .15s}
+.item:hover{background:var(--hover)}
+.item.on{color:#fff;font-weight:500}
+.item.on:hover{background:transparent}
+.navsel{position:absolute;left:0;right:0;top:0;height:32px;border-radius:9px;background:var(--accent);box-shadow:0 1px 3px rgba(0,80,200,.25),inset 0 1px 0 rgba(255,255,255,.16);z-index:0;transition:transform .5s var(--spring)}
+.sym{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.1),0 1px 1.5px rgba(0,0,0,.14)}
+.sfoot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.pv{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:var(--fill2);text-align:left;transition:background .2s}
+.pv:hover{background:var(--fill)}
+.pv b{display:block;font-size:12.5px;font-weight:600}
+.pv small{display:block;font-size:11px;color:var(--label2);margin-top:1px}
+.pv > span:first-child{flex:1;min-width:0}
+.switch{position:relative;width:38px;height:22px;border-radius:11px;background:var(--track);transition:background .3s;flex:none}
+.switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.05);transition:transform .4s var(--spring),width .2s var(--smooth)}
+.switch.on{background:var(--accent)}
+.switch.on i{transform:translateX(16px)}
+.pv:active .switch i{width:22px}
+.pv:active .switch.on i{transform:translateX(12px)}
+.credit{display:flex;align-items:center;gap:9px;padding:6px 6px 2px}
+.credit b{display:block;font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+.credit small{display:block;font-size:10.5px;color:var(--label3)}
+.appicon{display:grid;place-items:center;flex:none;border-radius:23%;background:linear-gradient(160deg,#5ac8fa,#007aff 52%,#5848d6);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 .5px rgba(0,0,0,.1),0 1px 3px rgba(0,40,120,.25)}
+
+/* ---------- main area ---------- */
+.main{position:absolute;left:232px;right:0;top:0;bottom:0;display:flex;flex-direction:column;z-index:1}
+/* The top 52 px is the Mac's title bar: it only shows text (dragging it moves the window). */
+.tbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;white-space:nowrap;overflow:hidden}
+.ttl{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.tsub{font-size:12px;color:var(--label3);overflow:hidden;text-overflow:ellipsis}
+.flag{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--amber-ink);background:var(--amber-bg);padding:4px 10px;border-radius:999px;transition:opacity .3s,transform .4s var(--spring)}
+.flag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.flag.off{opacity:0;transform:scale(.85)}
 .body{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
-.view.on{display:flex}
-.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 24px 34px}
-.orb{display:block;overflow:visible}
-.orb .halo{animation:breathe 4.5s ease-in-out infinite}
-.orb.scan .sweep{animation:spin 1.3s linear infinite;transform-origin:100px 100px}
-.orb .tw{transform-box:fill-box;transform-origin:center;animation:twinkle 3s ease-in-out infinite}.orb .tw.b{animation-delay:1.5s}
-.orb.still .tw,.orb.still .halo{animation:none}
-.big{font-size:30px;font-weight:650;letter-spacing:-.02em;margin:22px 0 8px}
-.sub{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin:0}
+.view.on{display:flex;animation:viewIn .5s var(--smooth) both}
+
+/* ---------- big centre screens ---------- */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px 44px;overflow:auto}
+.center > *{animation:rise .6s var(--smooth) both}
+.center > :nth-child(2){animation-delay:.06s}.center > :nth-child(3){animation-delay:.1s}.center > :nth-child(4){animation-delay:.14s}
+.center > :nth-child(5){animation-delay:.18s}.center > :nth-child(n+6){animation-delay:.22s}
+.center > .hero{animation:pop .75s var(--spring) both}
+.hero{position:relative;width:144px;height:144px;display:grid;place-items:center;flex:none}
+.hero .ic{width:104px;height:104px;border-radius:24px;display:grid;place-items:center;
+  box-shadow:0 16px 34px -12px var(--glow),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.08)}
+.hero.float .ic{animation:float 6s ease-in-out 1s infinite}
+.hero.scan .ic{animation:breathe 1.6s ease-in-out infinite}
+.hero .ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 1.1s linear infinite}
+.hero .ring circle{fill:none;stroke-width:4}
+.hero .ring .rt{stroke:var(--track)}
+.hero .ring .ra{stroke-linecap:round;stroke-dasharray:92 330}
+.hero.done .ic{border-radius:50%}
+.hero .draw{stroke-dasharray:22;stroke-dashoffset:22;animation:draw .55s var(--smooth) .35s forwards}
+.hero.sm{width:76px;height:76px}.hero.sm .ic{width:64px;height:64px;border-radius:15px}.hero.sm .ic svg{width:34px;height:34px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.025em;margin:16px 0 6px;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--label2);margin:0}
 .sub a{color:var(--accent);text-decoration:none;cursor:pointer}
-.lede{font-size:13.5px;color:var(--muted);max-width:460px;line-height:1.6;margin:0}
-.cta{margin-top:24px;border:0;background:#fff;color:#141a2e;font-weight:600;font-size:13.5px;min-width:230px;padding:11px 28px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.28)}
-.cta:hover{background:#eef2ff}
-.cta:disabled{opacity:.4;cursor:default}
-.cta.danger{background:var(--coral);color:#2b0f0b}
-.ghost{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:12.5px;padding:8px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.ghost:hover{background:rgba(255,255,255,.08)}
-.ghost.sm{font-size:11.5px;padding:6px 12px}
+.sub a:hover{text-decoration:underline}
+.lede{font-size:13px;color:var(--label2);max-width:440px;line-height:1.5;margin:0}
+.disk{width:300px;margin-top:14px}
+.disk .bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.disk .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--indigo));transform-origin:left;animation:grow 1.1s var(--smooth) .25s both}
+.disk .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--label3);margin-top:6px}
+.promise{display:flex;gap:10px;margin-top:30px}
+.promise span{display:flex;flex-direction:column;align-items:center;gap:7px;width:124px;font-size:11.5px;color:var(--label2)}
+.promise svg{width:22px;height:22px;stroke:var(--accent)}
+.also{margin:18px 0 0;font-size:12px;color:var(--label3)}
+.btnrow{display:flex;gap:8px;margin-top:24px;align-items:center;justify-content:center}
+.btnrow > .cta,.btnrow > .ghost{margin-top:0}
+.btnrow .cta{min-width:150px}
+.btnrow .ghost{height:38px;padding:0 20px;font-size:14px}
+details.failed{margin-top:14px;max-width:560px;text-align:left;font-size:11px;color:var(--label3);line-height:1.7}
+details.failed summary{cursor:pointer;color:var(--amber-ink);font-size:12px;text-align:center}
+
+/* ---------- buttons (capsules, like macOS 26) ---------- */
+.cta,.ghost{appearance:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:999px;
+  transition:transform .25s var(--spring),filter .2s,background .2s,opacity .2s,box-shadow .2s}
+.cta{margin-top:24px;min-width:220px;height:38px;padding:0 26px;font-size:14px;font-weight:600;color:#fff;background:var(--accent);
+  box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 18px -6px rgba(0,122,255,.55),inset 0 1px 0 rgba(255,255,255,.2)}
+.cta:hover{filter:brightness(1.07)}
+.cta:active,.ghost:active{transform:scale(.96)}
+.cta:disabled{opacity:.4;pointer-events:none;box-shadow:none}
+.cta.danger{background:var(--red);box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 18px -6px rgba(255,59,48,.55),inset 0 1px 0 rgba(255,255,255,.2)}
+.ghost{height:28px;padding:0 13px;font-size:12.5px;font-weight:500;color:var(--label);background:var(--fill)}
+.ghost:hover{background:var(--track)}
+.ghost.sm{height:24px;padding:0 10px;font-size:11.5px}
 .ghost svg{stroke:currentColor}
-.link{border:0;background:none;padding:0;color:var(--accent);font-family:var(--mono);font-size:11px}
-.promise{display:flex;gap:20px;margin-top:26px;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
-.promise span{display:flex;align-items:center;gap:6px}
-.promise svg{width:13px;height:13px;stroke:var(--accent)}
-.also{margin:14px 0 0;font-family:var(--mono);font-size:11px;color:var(--dim)}
-.banner{margin:0 26px 8px;padding:8px 12px;border-radius:9px;background:var(--amber-soft);color:var(--amber);font-size:12px;line-height:1.5}
-.center .banner{margin:20px 0 0;max-width:520px}
-.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:6px 26px 12px}
-.head h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
-.head p{margin:4px 0 0;font-family:var(--mono);font-size:11px;color:var(--dim)}
-.head .acts{display:flex;gap:8px}
-.sorts{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;color:var(--dim)}
-.sorts button{border:0;background:none;padding:0;color:var(--dim);white-space:nowrap}
-.sorts button.on{color:var(--text);font-weight:600}
-.scroll{flex:1;overflow:auto;padding:0 26px 16px}
-.scroll::-webkit-scrollbar,.folders::-webkit-scrollbar,.sheet ul::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-track,.folders::-webkit-scrollbar-track{background:transparent}.scroll::-webkit-scrollbar-thumb,.folders::-webkit-scrollbar-thumb,.sheet ul::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:8px}
-.sec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 7px;font-family:var(--mono);font-size:11px;color:var(--muted)}
-.sec b{color:var(--text);font-weight:600}
-.sec small{color:var(--dim);margin-left:8px;font-size:11px}
-.list{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--row)}
-.row{display:grid;grid-template-columns:22px 1fr auto 18px;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer}
-.row:first-child{border-top:0}
+.link{border:0;background:none;padding:0;color:var(--accent);font-size:12px;cursor:pointer}
+.link:hover{text-decoration:underline}
+
+/* ---------- notices ---------- */
+.banner{display:flex;gap:9px;align-items:flex-start;margin:0 24px 10px;padding:10px 12px;border-radius:10px;background:var(--amber-bg);font-size:12px;line-height:1.45;text-align:left}
+.banner > svg{flex:none;margin-top:1px;stroke:var(--amber-ink)}
+.center .banner{margin:22px 0 0;max-width:500px}
+.tag{display:inline-block;font-size:10.5px;font-weight:500;padding:1px 7px;border-radius:999px;margin-left:7px;vertical-align:1px;background:var(--fill2);color:var(--label2)}
+.tag.amber{background:var(--amber-bg);color:var(--amber-ink)}
+
+/* ---------- list screens ---------- */
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:2px 24px 12px}
+.head h2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0}
+.head p{margin:2px 0 0;font-size:12px;color:var(--label2)}
+.head .acts{display:flex;gap:8px;align-items:center}
+.scroll{flex:1;overflow:auto;padding:0 24px 20px}
+.scroll::-webkit-scrollbar,.folders::-webkit-scrollbar,.sheet ul::-webkit-scrollbar{width:9px}
+.scroll::-webkit-scrollbar-thumb,.folders::-webkit-scrollbar-thumb,.sheet ul::-webkit-scrollbar-thumb{background:var(--track);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 6px 6px;font-size:12px;color:var(--label2)}
+.sec:first-child{margin-top:4px}
+.sec b{font-weight:600;color:var(--label)}
+.sec small{color:var(--label3);margin-left:8px;font-size:12px}
+.list{background:var(--group);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.row{position:relative;display:grid;grid-template-columns:20px 1fr auto 16px;gap:12px;align-items:center;padding:10px 14px;transition:background .15s}
+.row::before,.run::before{content:"";position:absolute;left:46px;right:0;top:0;height:1px;background:var(--sep)}
+.list > .row:first-child::before,.list > .run:first-child::before{display:none}
 .row > div{min-width:0}
-.row:hover{background:var(--row-hover)}
-.row.off{cursor:default;opacity:.5}
+.row:hover{background:var(--hover)}
+.row.off{opacity:.5}
 .row.off:hover{background:transparent}
-.row .t{font-size:13px;font-weight:600}
-.row .d{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .s{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
-.row .chev{width:14px;height:14px;stroke:var(--dim);transition:transform .15s}
+.row .t{font-size:13px;font-weight:500}
+.row .d{font-size:11.5px;color:var(--label3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12.5px;color:var(--label2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chev{width:12px;height:12px;stroke:var(--label3);transition:transform .35s var(--spring)}
 .row.open .chev{transform:rotate(90deg)}
-.paths{display:none;padding:0 14px 12px 48px;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.8}
-.row.open + .paths{display:block}
+.paths{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--smooth)}
+.paths > div{overflow:hidden;min-height:0}
+.row.open + .paths{grid-template-rows:1fr}
+.paths .in{padding:0 14px 10px 46px;font-size:11px;color:var(--label3);line-height:1.8;font-variant-numeric:tabular-nums}
 .paths .pl{display:flex;justify-content:space-between;gap:16px}
 .paths .pl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.box{width:17px;height:17px;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);display:grid;place-items:center;flex:none}
-.box svg{width:12px;height:12px;stroke:var(--accent-ink);stroke-width:3;opacity:0}
-.box.sm{width:14px;height:14px;border-radius:4px}.box.sm svg{width:10px;height:10px}
-.on-box > .box,.on-box > .right-box .box{background:var(--accent);border-color:var(--accent)}
-.on-box > .box svg,.on-box > .right-box .box svg{opacity:1}
-.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 7px;border-radius:999px;margin-left:7px;vertical-align:1px;background:rgba(255,255,255,.08);color:var(--muted);font-weight:500}
-.tag.amber{background:var(--amber-soft);color:var(--amber)}
-.foot{display:flex;align-items:center;gap:14px;padding:12px 18px 12px 26px;border-top:1px solid var(--line);background:rgba(0,0,0,.14);min-height:66px}
-.foot .info{font-family:var(--mono);font-size:11.5px;color:var(--text);display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.foot .safe{flex:1;font-size:11.5px;color:var(--dim);min-width:0}
-.foot .cta{margin:0;min-width:210px;padding:11px 26px}
-.chips{display:flex}.chips .applogo{width:20px;height:20px;border-radius:6px;font-size:10px;margin-right:-4px;border:1.5px solid var(--bg2)}
-.sheet-wrap,.busy{position:absolute;inset:0;background:rgba(6,9,20,.55);display:none;align-items:center;justify-content:center;z-index:5}
-.sheet-wrap.on,.busy.on{display:flex}
-.busy{z-index:7}
-.busybox{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
-.sheet{width:460px;max-width:calc(100% - 40px);background:#232a45;border:1px solid var(--line2);border-radius:16px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
-.sheet h3{margin:0 0 6px;font-size:16px}
-.sheet p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55}
-.sheet ul{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);list-style:none;font-family:var(--mono);font-size:11px;color:var(--muted);line-height:2;max-height:180px;overflow:auto}
-.sheet ul b{color:var(--text);font-weight:600}
-.sheet .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.sheet .cta{margin:0;min-width:0;padding:9px 22px;font-size:13px}
-.note-preview{margin-top:12px;padding:9px 12px;border-radius:9px;background:var(--amber-soft);color:var(--amber);font-size:12px}
-.toast{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);background:#2c3456;border:1px solid var(--line2);padding:9px 16px;border-radius:999px;font-size:12.5px;display:none;z-index:8;max-width:80%;text-align:center}
-.toast.on{display:block}
-.btnrow{display:flex;gap:8px;margin-top:24px;align-items:center;justify-content:center}
-.btnrow .cta{margin:0;min-width:150px}
-details.failed{margin-top:14px;max-width:560px;text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.7}
-details.failed summary{cursor:pointer;color:var(--amber);font-family:var(--font);font-size:12px;text-align:center}
-.applogo{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);flex:none}
-img.applogo{object-fit:contain;box-shadow:none}
-.row.app{grid-template-columns:32px 1fr auto 18px;gap:14px}
+.intro .row,.intro .run,.intro .fold{animation:rise .5s var(--smooth) both}
+/* Mac-style checkbox: the tick draws itself */
+.box{width:16px;height:16px;border-radius:4.5px;background:var(--cbg);box-shadow:inset 0 0 0 1px var(--cline),0 1px 1px rgba(0,0,0,.04);display:grid;place-items:center;flex:none;
+  transition:background .2s,box-shadow .2s,transform .3s var(--spring)}
+.box svg{width:11px;height:11px;stroke:#fff;stroke-width:3;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s var(--smooth) .04s}
+.box:active{transform:scale(.86)}
+.box.sm{width:14px;height:14px;border-radius:4px}.box.sm svg{width:9px;height:9px}
+.on-box > .box,.on-box > .right-box .box{background:var(--accent);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,80,200,.25)}
+.on-box > .box svg,.on-box > .right-box .box svg{stroke-dashoffset:0}
+.foot{display:flex;align-items:center;gap:14px;padding:11px 20px 11px 24px;border-top:1px solid var(--sep);background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);min-height:60px}
+.foot .info{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.foot .safe{flex:1;font-size:11.5px;color:var(--label3);min-width:0}
+.foot .cta{margin:0;min-width:200px;height:34px;font-size:13px}
+.chips{display:flex}.chips .applogo{width:20px;height:20px;border-radius:5px;font-size:10px;margin-right:-5px;box-shadow:0 0 0 1.5px var(--group)}
+.empty{padding:28px;text-align:center;color:var(--label3);font-size:12.5px}
+
+/* ---------- Apps ---------- */
+.applogo{width:32px;height:32px;border-radius:7.5px;display:grid;place-items:center;font-size:14px;font-weight:600;color:#fff;flex:none;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
+.row.app{grid-template-columns:32px 1fr auto 20px}
+.row.app::before{left:58px}
 .row.app .s{text-align:right}
-.files{display:none;padding:2px 14px 12px 60px}
-.row.app.on-box + .files{display:block}
-.files .h{font-family:var(--mono);font-size:10.5px;color:var(--text);margin:2px 0 6px}
-.files .f{display:grid;grid-template-columns:14px 210px 1fr auto;gap:12px;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.5;padding:3px 0;cursor:pointer}
-.files .f b{color:var(--muted);font-weight:600}
+.files{padding:0 14px 10px 58px;animation:fade .35s var(--smooth) both}
+.files .h{font-size:11px;font-weight:600;color:var(--label2);margin:0 0 4px}
+.files .f{display:grid;grid-template-columns:14px 190px 1fr auto;gap:10px;align-items:center;font-size:11.5px;color:var(--label3);padding:3px 0;font-variant-numeric:tabular-nums}
+.files .f b{color:var(--label2);font-weight:500}
 .files .f span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.files .f i{font-style:normal;color:var(--dim)}
-.search{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;font-family:var(--mono);font-size:11px;width:170px;outline:none;-webkit-user-select:text;user-select:text}
-.search:focus{border-color:rgba(143,180,255,.5)}
-.az{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
-.azl{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.azl .top{padding:6px 18px 12px;text-align:center;display:flex;flex-direction:column;align-items:center}
-.azl .lbl{font-family:var(--mono);font-size:10.5px;color:var(--text);margin:4px 18px 6px;font-weight:600}
-.azl .folders{flex:1;overflow:auto;padding:0 8px 10px}
-.azl .more{display:flex;gap:8px;justify-content:center;padding:10px 12px;border-top:1px solid var(--line)}
-.fold{display:grid;grid-template-columns:18px 1fr 14px;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer}
+.files .f i{font-style:normal;color:var(--label3)}
+.tools{display:flex;align-items:center;gap:10px}
+.seg{position:relative;display:inline-flex;padding:2px;border-radius:999px;background:var(--fill2);box-shadow:inset 0 0 0 .5px var(--sep)}
+.seg button{position:relative;z-index:1;border:0;background:none;height:24px;padding:0 12px;font-size:12px;color:var(--label2);border-radius:999px;transition:color .2s}
+.seg button.on{color:var(--label);font-weight:500}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:999px;background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
+.seg.ready .thumb{transition:transform .45s var(--spring),width .45s var(--spring)}
+.searchf{position:relative;display:inline-flex;align-items:center}
+.searchf svg{position:absolute;left:9px;stroke:var(--label3);pointer-events:none}
+.search{background:var(--fill2);border:0;box-shadow:inset 0 0 0 .5px var(--sep);color:var(--label);border-radius:999px;height:28px;padding:0 12px 0 28px;font:inherit;font-size:12.5px;width:170px;-webkit-user-select:text;user-select:text;transition:box-shadow .2s,width .35s var(--smooth)}
+.search::placeholder{color:var(--label3)}
+.search:focus{outline:none;box-shadow:0 0 0 3px var(--focus);width:200px}
+
+/* ---------- Analyze ---------- */
+.az{flex:1;display:grid;grid-template-columns:240px 1fr;gap:16px;min-height:0;padding:2px 24px 16px}
+.azl{background:var(--group);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.azl .top{padding:14px 12px 6px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.azl .lbl{font-size:11px;font-weight:600;color:var(--label3);margin:6px 14px 4px}
+.azl .folders{flex:1;overflow:auto;padding:0 6px 8px}
+.azl .more{display:flex;gap:6px;justify-content:center;padding:10px;border-top:1px solid var(--sep)}
+.fold{display:grid;grid-template-columns:18px 1fr 12px;gap:9px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px;font-weight:500;transition:background .15s,color .15s}
 .fold > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fold:hover{background:var(--row-hover)}
-.fold.sel{background:var(--accent-soft)}
-.fold small{display:block;font-family:var(--mono);font-size:10px;color:var(--dim);font-weight:400;margin-top:2px}
-.fold svg{width:15px;height:15px;stroke:var(--muted)}
-.fold .chev{width:12px;height:12px;stroke:var(--dim)}
-.azr{display:flex;flex-direction:column;min-height:0;padding:4px 18px 16px}
-.crumb{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:10px;min-height:20px;white-space:nowrap;overflow:hidden}
-.crumb button{border:0;background:transparent;color:var(--accent);padding:0;font-family:var(--mono);font-size:11px}
-.crumb .cur{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.use{display:flex;align-items:center;gap:8px;color:var(--dim)}
-.ubar{width:60px;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.ubar i{display:block;height:100%;background:var(--accent)}
+.fold:hover{background:var(--hover)}
+.fold.sel{background:var(--accent);color:#fff}
+.fold small{display:block;font-size:10.5px;color:var(--label3);font-weight:400;margin-top:1px;font-variant-numeric:tabular-nums}
+.fold.sel small{color:rgba(255,255,255,.78)}
+.fold svg{width:16px;height:16px;stroke:var(--accent)}
+.fold.sel svg{stroke:#fff}
+.fold .chev{width:11px;height:11px;stroke:var(--label3)}
+.azr{display:flex;flex-direction:column;min-height:0}
+.crumb{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--label2);margin-bottom:10px;min-height:26px;white-space:nowrap;overflow:hidden}
+.crumb button{border:0;background:none;padding:3px 7px;border-radius:6px;color:var(--label2);font-size:12px;transition:background .15s}
+.crumb button:hover{background:var(--fill2);color:var(--label)}
+.crumb .sepr{width:10px;height:10px;stroke:var(--label3);flex:none}
+.crumb .cur{font-weight:600;color:var(--label);padding:3px 7px;overflow:hidden;text-overflow:ellipsis}
+.use{display:flex;align-items:center;gap:8px;color:var(--label3);font-size:11.5px;margin-left:10px}
+.ubar{width:64px;height:5px;border-radius:3px;background:var(--track);overflow:hidden}.ubar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 .tm{position:relative;flex:1}
-.tile{position:absolute;border-radius:10px;padding:10px;font-size:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;transition:filter .12s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.tile:hover{filter:brightness(1.13)}
-.tile b{font-weight:600;display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tile b svg{width:13px;height:13px;stroke:#fff;opacity:.85;flex:none}
-.tile small{opacity:.8;font-family:var(--mono);font-size:10.5px}
-.tile.sel{outline:2px solid #fff;outline-offset:-2px}
-.empty{padding:28px;text-align:center;color:var(--dim);font-size:12.5px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px 22px 10px}
-.card{background:var(--row);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:118px;display:flex;flex-direction:column;position:relative}
+.tile{position:absolute;border-radius:9px;padding:8px;color:#fff;font-size:12px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 65%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1);
+  transition:filter .15s,box-shadow .2s;animation:tileIn .55s var(--smooth) both}
+.tile:hover{filter:brightness(1.08) saturate(1.05)}
+.tile b{font-weight:600;display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.tile b svg{width:13px;height:13px;stroke:#fff;opacity:.9;flex:none}
+.tile small{opacity:.88;font-size:11px;font-variant-numeric:tabular-nums}
+.tile.sel{box-shadow:inset 0 0 0 3px #fff,0 0 0 1px rgba(0,0,0,.25)}
+.tm.still .tile{animation:none}
+
+/* ---------- Status (widgets) ---------- */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:2px}
+@media (max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--group);border-radius:16px;box-shadow:var(--shadow);padding:13px 15px;min-height:128px;display:flex;flex-direction:column;animation:rise .55s var(--smooth) both}
+.card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
+.card:nth-child(5){animation-delay:.16s}.card:nth-child(6){animation-delay:.2s}.card:nth-child(7){animation-delay:.24s}
 .card.w2{grid-column:span 2}
-.card .k{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
-.card .k i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:0}
-.badge{font-family:var(--mono);font-size:9.5px;letter-spacing:0;text-transform:none;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
-.card .v{font-size:26px;font-weight:650;margin-top:8px;letter-spacing:-.02em}
-.card .v small{font-size:12px;color:var(--muted);font-weight:500;margin-left:4px}
-.card .m{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:auto}
-.card .orbmini{position:absolute;right:12px;top:30px}
-.meter{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 8px}
-.meter i{display:block;height:100%;border-radius:5px;background:var(--accent)}
-.spark{display:flex;align-items:flex-end;gap:2px;height:30px;margin:6px 0 6px}
-.spark i{flex:1;background:var(--accent);opacity:.7;border-radius:2px 2px 0 0}
-.proc{margin:0 22px 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--row)}
+.card .k{font-size:12px;font-weight:600;color:var(--label2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--fill2);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge:empty{display:none}
+.card .cb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.card .v{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .v small{font-size:13px;color:var(--label2);font-weight:500;margin-left:2px;letter-spacing:0}
+.card .m{font-size:11.5px;color:var(--label3);margin-top:auto;padding-top:6px}
+.gauge{width:54px;height:54px;flex:none;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:7}
+.gauge .tr{stroke:var(--track)}
+.gauge .fg{stroke-linecap:round;stroke-dasharray:150.8;stroke-dashoffset:150.8;transition:stroke-dashoffset 1s var(--smooth),stroke .4s}
+.spark{display:flex;align-items:flex-end;gap:2px;height:30px;margin:8px 0 2px}
+.spark i{flex:1;background:var(--accent);opacity:.75;border-radius:2px 2px 1px 1px;min-height:2px}
+.macrow{display:flex;align-items:center;gap:14px;margin-top:10px}
+.macrow .sym{width:46px;height:46px;border-radius:11px}
+.macrow .v{font-size:19px}
+.macrow .chip{font-size:12px;color:var(--label2);margin-top:1px}
+.proc{margin:14px 0 0;background:var(--group);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;animation:rise .55s var(--smooth) .28s both}
 .proc table{width:100%;border-collapse:collapse;font-size:12.5px}
-.proc th{text-align:left;font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);padding:9px 14px;border-bottom:1px solid var(--line)}
-.proc td{padding:7px 14px;border-top:1px solid var(--line);font-weight:600}
-.proc td.n{font-family:var(--mono);font-weight:400;font-size:11.5px;color:var(--muted)}
+.proc th{text-align:left;font-weight:600;font-size:11px;color:var(--label3);padding:9px 14px;border-bottom:1px solid var(--sep)}
+.proc td{padding:7px 14px;border-top:1px solid var(--sep);font-weight:500}
+.proc tr:first-child td{border-top:0}
+.proc td.n{font-weight:400;font-size:12px;color:var(--label2);font-variant-numeric:tabular-nums}
 .proc th.r,.proc td.r{text-align:right}
-.minibar{display:inline-block;width:60px;height:4px;border-radius:4px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:10px;overflow:hidden}
-.minibar i{display:block;height:100%;background:var(--accent)}
-.run{display:grid;grid-template-columns:36px 1fr auto auto;gap:14px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
-.run:first-child{border-top:0}
-.run .ic{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center}
-.run .ic svg{width:18px;height:18px;stroke:var(--accent)}
+.minibar{display:inline-block;width:60px;height:5px;border-radius:3px;background:var(--track);vertical-align:middle;margin-right:10px;overflow:hidden}
+.minibar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.note{font-size:11.5px;color:var(--label3);text-align:center;margin:14px 0 0}
+
+/* ---------- Undo ---------- */
+.run{position:relative;display:grid;grid-template-columns:36px 1fr auto auto;gap:12px;align-items:center;padding:11px 14px}
+.run::before{left:62px}
+.run .ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.1)}
+.run .ic svg{stroke:#fff}
 .run .t{font-size:13px;font-weight:600}
-.run .d{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:3px}
-.caption{max-width:1040px;margin:14px auto 0;font-size:12px;color:#5d6478;text-align:center}
+.run .d{font-size:11.5px;color:var(--label3);margin-top:2px;font-variant-numeric:tabular-nums}
+.run .w{font-size:11.5px;color:var(--label3)}
+
+/* ---------- alert, busy cover, toast (they cover the whole window) ---------- */
+.sheet-wrap,.busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:var(--dim);
+  visibility:hidden;opacity:0;transition:opacity .22s,visibility 0s .22s}
+.sheet-wrap.on,.busy.on{visibility:visible;opacity:1;transition:opacity .2s}
+.busy{z-index:7;background:transparent}
+.sheet{width:340px;max-width:calc(100% - 40px);max-height:calc(100% - 120px);overflow:auto;border-radius:18px;padding:20px 18px 16px;text-align:center;
+  background:var(--glass);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--pop);
+  transform:scale(.9);opacity:0;transition:transform .45s var(--spring),opacity .2s}
+.sheet-wrap.on .sheet{transform:none;opacity:1}
+.sheet .shic{margin:0 auto 10px;width:56px;height:56px}
+.sheet h3{margin:0 0 6px;font-size:14px;font-weight:700;line-height:1.3}
+.sheet p{margin:0;font-size:12px;line-height:1.45}
+.sheet ul{margin:12px 0 0;padding:6px 10px;list-style:none;text-align:left;font-size:11.5px;color:var(--label2);line-height:1.85;max-height:170px;overflow:auto;background:var(--fill2);border-radius:9px}
+.sheet ul b{color:var(--label);font-weight:600}
+.sheet .btns{display:flex;gap:8px;margin-top:16px}
+.sheet .btns.stack{flex-direction:column}
+.sheet .btns > button{flex:1;min-width:0;margin:0;height:30px;padding:0 12px;font-size:13px}
+.sheet .btns .cta{box-shadow:0 1px 2px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.2)}
+.note-preview{margin-top:12px;padding:8px 10px;border-radius:9px;background:var(--amber-bg);color:var(--amber-ink);font-size:11.5px;line-height:1.4}
+.hud{min-width:180px;max-width:300px;padding:22px 24px 16px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:500;text-align:center;
+  background:var(--glass);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--pop);transform:scale(.9);transition:transform .45s var(--spring)}
+.busy.on .hud{transform:none}
+.hud .secs{font-size:11.5px;color:var(--label3);font-weight:400;font-variant-numeric:tabular-nums}
+.spin{position:relative;width:30px;height:30px;margin-bottom:10px;animation:spin 1s steps(12) infinite}
+.spin i{position:absolute;left:13.5px;top:0;width:3px;height:9px;border-radius:2px;background:var(--label);transform-origin:1.5px 15px}
+.toast{position:absolute;left:calc(50% + 116px);bottom:80px;z-index:8;max-width:60%;padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:500;text-align:center;
+  background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:var(--pop);
+  transform:translate(-50%,18px) scale(.94);opacity:0;visibility:hidden;transition:transform .5s var(--spring),opacity .25s,visibility 0s .5s}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .5s var(--spring),opacity .2s}
+
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes float{50%{transform:translateY(-5px)}}
+@keyframes breathe{50%{transform:scale(.94)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes breathe{50%{opacity:.55}}
-@keyframes twinkle{50%{opacity:.3;transform:scale(.6)}}
-@media (prefers-reduced-motion:reduce){.orb .halo,.orb.scan .sweep,.orb .tw{animation:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes tileIn{from{opacity:0;transform:scale(.92)}}
+/* "Reduce motion" on the Mac: no sliding, springing or floating. Spinners keep turning. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .hero .ring{animation:spin 1.1s linear infinite!important}
+  .spin{animation:spin 1s steps(12) infinite!important}
+}
 </style>
 </head>
 <body>
-<div>
+<div class="stage">
 <div class="win" id="win" data-tab="clean">
-  <div class="bar">
+  <div class="auras"><div class="aura" id="aura"></div><div class="aura b" id="aura2"></div></div>
+  <aside class="side">
     <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-    <nav class="tabs" id="tabs">
-      <svg class="mark" viewBox="0 0 26 26" aria-label="SafeSweep"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9c6ff"/><stop offset="1" stop-color="#4b67ee"/></linearGradient></defs><circle cx="13" cy="13" r="13" fill="url(#mk)"/><path d="M6.5 15.6c2.6 2 8 2.4 12.6-3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M8 11c1.6-3.2 5.3-4.5 8.5-3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" opacity=".6"/></svg>
-      <button class="tab on" data-v="clean">Clean</button>
-      <button class="tab" data-v="apps">Apps</button>
-      <button class="tab" data-v="optimize">Optimize</button>
-      <button class="tab" data-v="analyze">Analyze</button>
-      <button class="tab" data-v="status">Status</button>
-      <button class="tab" data-v="undo">Undo</button>
-    </nav>
-    <div class="right"><button class="pill preview" id="prev" title="While preview mode is on, nothing moves"><span class="dot"></span><span id="prevTxt">Preview mode</span></button></div>
-  </div>
-  <div class="body" id="body">
-    <section class="view on" id="v-clean"></section>
-    <section class="view" id="v-apps"></section>
-    <section class="view" id="v-optimize"></section>
-    <section class="view" id="v-analyze"></section>
-    <section class="view" id="v-status"></section>
-    <section class="view" id="v-undo"></section>
-    <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
-    <div class="busy" id="busy"><div class="busybox"><span id="busyOrb"></span><span id="busyTxt">Working…</span><span class="sub" data-t0="0" id="busySecs"></span></div></div>
-    <div class="toast" id="toast" role="status"></div>
-  </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sfoot">
+      <button class="pv" id="prev" role="switch" aria-checked="true" title="While preview mode is on, nothing moves">
+        <span><b>Preview mode</b><small id="prevTxt">On · nothing moves</small></span>
+        <span class="switch on" id="prevSw"><i></i></span>
+      </button>
+      <div class="credit"><span id="credIcon"></span><span><b>SweeperA</b><small>Designed by Adithya.G</small></span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="tbar"><span class="ttl" id="ttl">Clean</span><span class="tsub" id="tsub"></span><span class="flag" id="flag">Preview mode · nothing moves</span></header>
+    <div class="body" id="body">
+      <section class="view on" id="v-clean"></section>
+      <section class="view" id="v-apps"></section>
+      <section class="view" id="v-optimize"></section>
+      <section class="view" id="v-analyze"></section>
+      <section class="view" id="v-status"></section>
+      <section class="view" id="v-undo"></section>
+    </div>
+  </main>
+  <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <div class="busy" id="busy"><div class="hud"><span class="spin" id="spin"></span><span id="busyTxt">Working…</span><span class="secs" data-t0="0" id="busySecs"></span></div></div>
+  <div class="toast" id="toast" role="status"></div>
 </div>
 <p class="caption" id="caption"></p>
 </div>
@@ -255,7 +417,7 @@ img.applogo{object-fit:contain;box-shadow:none}
 const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ss);
 const DEV = !NATIVE && /^https?:$/.test(location.protocol);
 
-// One request to "safesweep api ...". Always resolves to an object with ok: true/false.
+// One request to "sweepera api ...". Always resolves to an object with ok: true/false.
 async function api(...args) {
   let r;
   try {
@@ -263,10 +425,10 @@ async function api(...args) {
     else if (DEV) {
       const res = await fetch('api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args }) });
       r = await res.json();
-    } else return { ok: false, error: 'This page is not connected to SafeSweep.', notes: [] };
+    } else return { ok: false, error: 'This page is not connected to SweeperA.', notes: [] };
     if (typeof r === 'string') r = JSON.parse(r);
   } catch (e) {
-    return { ok: false, error: 'SafeSweep could not be reached (' + (e && e.message || e) + ').', notes: [] };
+    return { ok: false, error: 'SweeperA could not be reached (' + (e && e.message || e) + ').', notes: [] };
   }
   const line = String((r && r.out) || '').trim().split('\n').pop();
   try {
@@ -274,13 +436,9 @@ async function api(...args) {
     j.notes = j.notes || [];
     return j;
   } catch (e) {
-    console.warn('SafeSweep answer could not be read', r);
-    return { ok: false, error: 'SafeSweep gave an answer the window could not read.', detail: String((r && r.err) || '').slice(-600), notes: [] };
+    console.warn('SweeperA answer could not be read', r);
+    return { ok: false, error: 'SweeperA gave an answer the window could not read.', detail: String((r && r.err) || '').slice(-600), notes: [] };
   }
-}
-function nativeMsg(obj) {
-  if (!NATIVE) return;
-  try { const p = window.webkit.messageHandlers.ss.postMessage(obj); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
 }
 async function appIcon(path) {
   if (!NATIVE) return null;
@@ -296,20 +454,56 @@ async function appIcon(path) {
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const CALM = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>';
+// Line icons, drawn in the style of Apple's SF Symbols
 const ICON = {
-  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
-  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l.9 12.1a2 2 0 0 0 2 1.9h7.2a2 2 0 0 0 2-1.9L18.5 7M9 7V4.5h6V7"/>',
+  undo: '<path d="M9 14.5L4.5 10 9 5.5"/><path d="M4.5 10h10a5 5 0 0 1 0 10H11"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
-  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/>',
+  back: '<path d="M15 5.5L8.5 12l6.5 6.5"/>',
+  warn: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 };
-const ic = (name, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+const ic = (name, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+// Filled white symbols for the coloured tiles (sidebar, big pictures)
+const SYM = {
+  brand: '<path fill="#fff" d="M10 4c.7 5 2.5 6.8 7.5 7.5-5 .7-6.8 2.5-7.5 7.5-.7-5-2.5-6.8-7.5-7.5 5-.7 6.8-2.5 7.5-7.5z"/><path fill="#fff" opacity=".9" d="M18.5 1.5c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"/><path fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity=".6" d="M3 20c5 1.9 12.2 1.5 18-4.5"/>',
+  apps: '<g fill="#fff"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2" opacity=".85"/></g>',
+  optimize: '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4.6 17.2A8.5 8.5 0 1 1 19.4 17.2"/><path d="M12 13.5l3.8-5"/></g><circle cx="12" cy="13.5" r="2.1" fill="#fff"/>',
+  analyze: '<path fill="#fff" d="M11 4a8.5 8.5 0 1 0 8.5 8.5H11z"/><path fill="#fff" opacity=".82" d="M12.8 2.4a8.5 8.5 0 0 1 8.5 8.5h-8.5z"/>',
+  status: '<path fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M2.5 12.5H7l2-5.5 3.5 11 2.5-8 1.6 2.5h4.9"/>',
+  undo: '<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l-4.5-4.5L9 6"/><path d="M4.5 10.5h10a5 5 0 0 1 0 10H11"/></g>',
+  check: '<path class="draw" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M6.5 12.5l4 4 7-8.5"/>',
+  mac: '<rect x="4" y="5" width="16" height="11" rx="1.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M2 19h20" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>'
+};
+// Each kind of screen: its colours (light, middle, deep) and its symbol
+const KIND = {
+  clean: { g: ['#5ac8fa', '#007aff', '#5848d6'], sym: 'brand' },
+  apps: { g: ['#a49cff', '#6a5cf0', '#4434c8'], sym: 'apps' },
+  optimize: { g: ['#ffc566', '#ff9500', '#f2610c'], sym: 'optimize' },
+  analyze: { g: ['#80e2f2', '#30b0c7', '#1c7ba8'], sym: 'analyze' },
+  status: { g: ['#7fe896', '#34c759', '#1d9246'], sym: 'status' },
+  undo: { g: ['#bdbdc4', '#8e8e93', '#5e5e65'], sym: 'undo' },
+  done: { g: ['#7fe896', '#34c759', '#1d9246'], sym: 'check' },
+  mac: { g: ['#9aa3b5', '#6b7486', '#454c5c'], sym: 'mac' }
+};
+const tileBg = k => { const [a, b, c] = KIND[k].g; return `linear-gradient(160deg,${a},${b} 55%,${c})`; };
+const glyph = (k, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${SYM[KIND[k].sym]}</svg>`;
+const brandIcon = size => `<span class="appicon" style="width:${size}px;height:${size}px">${glyph('clean', Math.round(size * .6))}</span>`;
+// The big picture in the middle of a screen. mode: float | scan | still | sm
+function hero(kind, mode = '') {
+  const K = KIND[kind];
+  const ring = /scan/.test(mode) ? `<svg class="ring" viewBox="0 0 140 140" aria-hidden="true"><circle class="rt" cx="70" cy="70" r="66"/><circle class="ra" cx="70" cy="70" r="66" stroke="${K.g[1]}"/></svg>` : '';
+  return `<div class="hero ${mode}${kind === 'done' ? ' done' : ''}" style="--glow:${K.g[1]}">${ring}<div class="ic" style="background:${tileBg(kind)}">${glyph(kind, 56)}</div></div>`;
+}
 // Sizes: the engine counts in kilobytes (1024 bytes); shown in Finder's units (1 GB = 1,000,000,000 bytes).
 function fmt(kb) {
   const b = (+kb || 0) * 1024;
@@ -328,6 +522,19 @@ const homePretty = p => {
   if (h && p.startsWith(h + '/')) return '~' + p.slice(h.length);
   return p;
 };
+// A size that counts up from zero, like Apple's number animations.
+function countUp(el, kb) {
+  if (!el) return;
+  if (CALM()) { el.textContent = fmt(kb); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = t => {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(p < 1 ? kb * e : kb);
+    if (p < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  el.textContent = fmt(0);
+  requestAnimationFrame(step);
+}
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg;
@@ -338,36 +545,13 @@ function toast(msg) {
 // Seconds counters: any element with data-t0 shows the time since then.
 setInterval(() => $$('[data-t0]').forEach(e => { if (+e.dataset.t0) e.textContent = Math.round((Date.now() - +e.dataset.t0) / 1000) + ' s'; }), 1000);
 const timerSpan = () => `<span data-t0="${Date.now()}">0 s</span>`;
-
-/* SafeSweep's own centre picture: a shiny glass orb with two sparkles */
-const ORB = {
-  clean: ['#dbe7ff', '#5f8dff', '#1a2c78'], apps: ['#ece3ff', '#8b6dff', '#2c1d6c'], optimize: ['#f4f7ff', '#a3b3d6', '#333d5c'],
-  analyze: ['#dff6ff', '#4fb2ea', '#163f66'], status: ['#e3fbff', '#5cc6e2', '#164868'], undo: ['#e8ecff', '#7f95e8', '#24306e'],
-  done: ['#e4fff4', '#57d6a8', '#11533f']
-};
-const star = (x, y, s) => `M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z`;
-let orbN = 0;
-function orb(kind, size = 210, mode = '') {
-  const [hi, mid, deep] = ORB[kind], id = 'orb' + (++orbN);
-  return `<svg class="orb ${mode}" width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true">
-    <defs>
-      <radialGradient id="${id}b" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="${hi}"/><stop offset=".42" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></radialGradient>
-      <radialGradient id="${id}h" cx="50%" cy="50%" r="50%"><stop offset=".5" stop-color="${mid}" stop-opacity=".5"/><stop offset="1" stop-color="${mid}" stop-opacity="0"/></radialGradient>
-    </defs>
-    <circle class="halo" cx="100" cy="100" r="99" fill="url(#${id}h)"/>
-    ${mode === 'scan' ? `<circle class="sweep" cx="100" cy="100" r="80" fill="none" stroke="${hi}" stroke-width="3" stroke-linecap="round" stroke-dasharray="90 600"/>` : ''}
-    <circle cx="100" cy="100" r="62" fill="url(#${id}b)"/>
-    <path d="M150.2 129A58 58 0 0 1 80.2 154.5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="80" cy="70" rx="24" ry="13" fill="#fff" opacity=".3" transform="rotate(-30 80 70)"/>
-    <circle cx="100" cy="100" r="61.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
-    <g fill="#fff"><path class="tw" d="${star(160, 44, 13)}"/><path class="tw b" d="${star(42, 152, 8)}" opacity=".75"/></g>
-  </svg>`;
-}
-const promise = `<div class="promise"><span>${ic('eye')}Shows you first</span><span>${ic('trash')}Moves to the Trash</span><span>${ic('undo')}Undo any time</span></div>`;
-const centerMsg = (kind, title, sub, mode = '') => `<div class="center">${orb(kind, 210, mode)}<div class="big">${title}</div>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+const promise = `<div class="promise"><span>${ic('eye', 22)}Shows you first</span><span>${ic('trash', 22)}Moves to the Trash</span><span>${ic('undo', 22)}Undo any time</span></div>`;
+const centerMsg = (kind, title, sub, mode = '') => `<div class="center">${hero(kind, mode)}<div class="big">${title}</div>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+$('#spin').innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="transform:rotate(${i * 30}deg);opacity:${(1 - ((12 - i) % 12) / 12 * .85).toFixed(2)}"></i>`).join('');
+$('#credIcon').innerHTML = brandIcon(30);
 
 /* ======================================================================
-   Confirm sheet, busy cover, preview mode
+   Alert, busy cover, preview mode
    ====================================================================== */
 let preview = true, INFO = null, TAB = 'clean';
 
@@ -375,11 +559,17 @@ let preview = true, INFO = null, TAB = 'clean';
 //    extra {label, onClick}, previewNote (default: preview mode is on and this is not just information)
 function sheet(o) {
   const note = o.previewNote !== undefined ? o.previewNote : (preview && !o.info);
-  const goText = o.info ? (o.action || 'OK') : (note ? 'Show preview' : o.action);
-  $('#sheet').innerHTML = `<h3>${esc(o.title)}</h3>${o.text ? `<p>${o.text}</p>` : ''}
-    ${note ? '<div class="note-preview">Preview mode is on, so nothing will change. Turn it off at the top right when you\'re ready.</div>' : ''}
+  const goText = o.info ? (o.action || 'OK') : (note ? 'Show Preview' : o.action);
+  const danger = o.danger && !note;
+  const icon = danger ? `<svg class="shic" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 6c1.6 0 3 .8 3.8 2.2l19.6 34c1.6 2.9-.4 6.3-3.7 6.3H8.3c-3.3 0-5.3-3.4-3.7-6.3l19.6-34C25 6.8 26.4 6 28 6z" fill="#ffcc00"/><path d="M28 20v13" stroke="#3a2a00" stroke-width="4.4" stroke-linecap="round"/><circle cx="28" cy="40.5" r="2.7" fill="#3a2a00"/></svg>` : `<span class="shic" style="display:block">${brandIcon(56)}</span>`;
+  const buttons = [`<button class="cta ${danger ? 'danger' : ''}" id="shGo">${esc(goText)}</button>`];
+  if (o.extra) buttons.push(`<button class="ghost" id="shX">${esc(o.extra.label)}</button>`);
+  if (!o.info) buttons.push('<button class="ghost" id="shNo">Cancel</button>');
+  const stack = buttons.length > 2;
+  $('#sheet').innerHTML = `${icon}<h3>${esc(o.title)}</h3>${o.text ? `<p>${o.text}</p>` : ''}
+    ${note ? '<div class="note-preview">Preview mode is on, so nothing will change. Turn it off in the sidebar when you\'re ready.</div>' : ''}
     ${o.items && o.items.length ? `<ul>${o.items.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
-    <div class="btns">${o.extra ? `<button class="ghost" id="shX">${esc(o.extra.label)}</button><span style="flex:1"></span>` : ''}${o.info ? '' : '<button class="ghost" id="shNo">Cancel</button>'}<button class="cta ${o.danger && !note ? 'danger' : ''}" id="shGo">${esc(goText)}</button></div>`;
+    <div class="btns ${stack ? 'stack' : ''}">${stack ? buttons.join('') : buttons.slice().reverse().join('')}</div>`;
   $('#sheetWrap').classList.add('on');
   const close = () => $('#sheetWrap').classList.remove('on');
   if (!o.info) $('#shNo').onclick = close;
@@ -391,7 +581,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sheetW
 function busy(on, text) {
   $('#busy').classList.toggle('on', on);
   if (on) {
-    $('#busyOrb').innerHTML = orb('clean', 110, 'scan');
     $('#busyTxt').textContent = text || 'Working…';
     $('#busySecs').dataset.t0 = Date.now();
     $('#busySecs').textContent = '0 s';
@@ -406,21 +595,23 @@ function showNotes(title, j) {
 }
 
 function drawPreviewPill() {
-  $('#prev').classList.toggle('preview', preview);
-  $('#prevTxt').textContent = preview ? 'Preview mode' : 'Preview off';
+  $('#prevSw').classList.toggle('on', preview);
+  $('#prev').setAttribute('aria-checked', preview ? 'true' : 'false');
+  $('#prevTxt').textContent = preview ? 'On · nothing moves' : 'Off · you confirm each move';
+  $('#flag').classList.toggle('off', !preview);
 }
 async function setPreview(on) {
   const j = await api('set-preview', on ? 'on' : 'off');
   if (!j.ok) return showError(j);
   preview = !!j.preview;
   drawPreviewPill();
-  toast(preview ? 'Preview mode on: nothing moves, SafeSweep only shows you' : 'Preview mode off: after you confirm, items move to the Trash');
+  toast(preview ? 'Preview mode on: nothing moves, SweeperA only shows you' : 'Preview mode off: after you confirm, items move to the Trash');
   renderTab(TAB);
 }
 $('#prev').onclick = () => {
   if (!preview) return setPreview(true);
-  sheet({ title: 'Turn preview mode off?', previewNote: false, action: 'Turn off',
-    text: 'Then, after you confirm a step, SafeSweep really moves the items to the Trash. Every run can still be undone. Preview mode comes back with one click here.',
+  sheet({ title: 'Turn preview mode off?', previewNote: false, action: 'Turn Off',
+    text: 'Then, after you confirm a step, SweeperA really moves the items to the Trash. Every run can still be undone. Preview mode comes back with one click here.',
     onGo: () => setPreview(false) });
 };
 async function loadInfo() {
@@ -431,16 +622,45 @@ async function loadInfo() {
 }
 
 /* ======================================================================
-   Tabs
+   Sidebar and tabs
    ====================================================================== */
-const TINT = { clean: '#232c4a', apps: '#2a2550', optimize: '#252b3f', analyze: '#1c2d4a', status: '#1e2442', undo: '#232a46' };
-$$('.tab').forEach(b => b.onclick = () => showTab(b.dataset.v));
+const TABS = {
+  clean: { name: 'Clean', sub: 'Caches, logs and leftovers', col: '#007aff' },
+  apps: { name: 'Apps', sub: 'Uninstall apps and their leftovers', col: '#5856d6' },
+  optimize: { name: 'Optimize', sub: 'Small repairs and refreshes', col: '#ff9500' },
+  analyze: { name: 'Analyze', sub: 'See what takes up space', col: '#30b0c7' },
+  status: { name: 'Status', sub: 'How your Mac is doing · read only', col: '#34c759' },
+  undo: { name: 'Undo', sub: 'Put back anything SweeperA moved', col: '#8e8e93' }
+};
+function buildNav() {
+  const groups = [['Clean up', ['clean', 'apps', 'optimize']], ['Insights', ['analyze', 'status']], ['History', ['undo']]];
+  $('#nav').innerHTML = '<span class="navsel" id="navSel"></span>' + groups.map(([h, list]) => `<div class="navh">${h}</div>` +
+    list.map(t => `<button class="item${t === TAB ? ' on' : ''}" data-v="${t}"><span class="sym" style="background:${tileBg(t)}">${glyph(t, 14)}</span><span>${TABS[t].name}</span></button>`).join('')).join('');
+  $$('.item').forEach(b => b.onclick = () => showTab(b.dataset.v));
+}
+// The blue selection slides to the chosen item with a spring.
+function moveNavSel(animate) {
+  const b = $(`.item[data-v="${TAB}"]`), s = $('#navSel');
+  if (!b || !s) return;
+  if (!animate) s.style.transition = 'none';
+  s.style.transform = `translateY(${b.offsetTop}px)`;
+  s.style.height = b.offsetHeight + 'px';
+  if (!animate) { void s.offsetHeight; s.style.transition = ''; }
+}
+function setChrome(t) {
+  $('#ttl').textContent = TABS[t].name;
+  $('#tsub').textContent = TABS[t].sub;
+  $('#aura').style.backgroundColor = TABS[t].col;
+  $('#aura2').style.backgroundColor = TABS[t].col;
+}
 function showTab(t) {
+  if (!TABS[t]) return;
   TAB = t;
-  $$('.tab').forEach(x => x.classList.toggle('on', x.dataset.v === t));
+  $$('.item').forEach(x => x.classList.toggle('on', x.dataset.v === t));
+  moveNavSel(true);
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   $('#win').dataset.tab = t;
-  nativeMsg({ tint: TINT[t] });
+  setChrome(t);
   if (t === 'apps' && !A.list && !A.loading) loadApps();
   else if (t === 'analyze' && !Z.data && !Z.loading) azOpen('');
   else if (t === 'status') statusTick(!ST.data);
@@ -455,12 +675,13 @@ function renderTab(t) {
    Shared: the "review and tick" list, and the result screen
    S = { kind, data (scan answer), sel (Set of group ids) }
    ====================================================================== */
-const groupRow = (g, on) => `<div class="row ${on ? 'on-box' : ''}" data-id="${g.id}">
+const delay = i => ` style="animation-delay:${Math.min(i, 14) * 28}ms"`;
+const groupRow = (g, on, i) => `<div class="row ${on ? 'on-box' : ''}" data-id="${g.id}"${delay(i)}>
     <span class="box">${CHECK}</span>
     <div><div class="t">${esc(g.label)}${g.admin ? '<span class="tag amber">needs password</span>' : ''}${g.on ? '' : '<span class="tag">starts unticked</span>'}</div>
       <div class="d">${g.count === 1 ? esc(g.files[0] ? g.files[0].path : '1 item') : `${n(g.count)} items · ${esc(g.files[0] ? g.files[0].path : '')}`}</div></div>
     <span class="s">${fmt(g.kb)}</span>${CHEV}</div>
-  <div class="paths">${g.files.map(f => `<div class="pl"><span title="${esc(f.path)}">${esc(f.path)}</span><span>${fmt(f.kb)}</span></div>`).join('')}${g.count > g.files.length ? `<div class="pl"><span>+ ${n(g.count - g.files.length)} more (all of them are in the full list)</span><span></span></div>` : ''}</div>`;
+  <div class="paths"><div><div class="in">${g.files.map(f => `<div class="pl"><span title="${esc(f.path)}">${esc(f.path)}</span><span>${fmt(f.kb)}</span></div>`).join('')}${g.count > g.files.length ? `<div class="pl"><span>+ ${n(g.count - g.files.length)} more (all of them are in the full list)</span><span></span></div>` : ''}</div></div></div>`;
 
 function drawReview(v, S, o) {
   const groups = S.data.groups, secs = [];
@@ -472,10 +693,11 @@ function drawReview(v, S, o) {
   const notes = [];
   if (S.data.skipRunning) notes.push(`Skipped while open: ${esc(S.data.skipRunning)}. Quit them and scan again to include them.`);
   if (S.data.skipProtected) notes.push(`${plural(S.data.skipProtected, 'item')} on your protected list ${S.data.skipProtected === 1 ? 'was' : 'were'} left out.`);
-  v.innerHTML = `<div class="head"><div><h2>${esc(o.title)}</h2><p>${esc(o.sub || 'Tick what can go · click a row to see the exact files')}</p></div><button class="ghost" id="rvBack">Back</button></div>
-    ${notes.length ? `<div class="banner">${notes.join(' ')}</div>` : ''}
+  let i = 0;
+  v.innerHTML = `<div class="head"><div><h2>${esc(o.title)}</h2><p>${esc(o.sub || 'Tick what can go · click a row to see the exact files')}</p></div><button class="ghost" id="rvBack">${ic('back', 13)} Back</button></div>
+    ${notes.length ? `<div class="banner">${ic('warn', 16)}<span>${notes.join(' ')}</span></div>` : ''}
     <div class="scroll">${secs.map(s => `<div class="sec"><span><b>${esc(s.name)}</b><small>${fmt(s.kb)}</small></span></div>
-      <div class="list">${s.items.map(g => groupRow(g, S.sel.has(g.id))).join('')}</div>`).join('')}</div>
+      <div class="list intro">${s.items.map(g => groupRow(g, S.sel.has(g.id), i++)).join('')}</div>`).join('')}</div>
     <div class="foot"><span class="info" id="rvInfo"></span><span class="safe">Everything goes to one folder in your Trash. Undo puts it back.</span><button class="cta" id="rvGo"></button></div>`;
   const chosen = () => groups.filter(g => S.sel.has(g.id));
   const upd = () => {
@@ -511,16 +733,17 @@ async function applyList(S, ids, confirmed, onDone) {
 }
 function drawDone(v, r, onClose) {
   if (r.preview) {
-    v.innerHTML = `<div class="center">${orb('done')}<div class="big">Preview finished</div>
-      <p class="lede">SafeSweep would move ${plural(r.items, 'item')}, ${fmt(r.kb)}, to the Trash. Nothing was moved.</p>
-      <div class="btnrow"><button class="ghost" id="dnList">Show full list</button><button class="cta" id="dnOk">Done</button></div></div>`;
+    v.innerHTML = `<div class="center">${hero('done')}<div class="big">Preview finished</div>
+      <p class="lede">SweeperA would move ${plural(r.items, 'item')}, ${fmt(r.kb)}, to the Trash. Nothing was moved.</p>
+      <div class="btnrow"><button class="ghost" id="dnList">Show Full List</button><button class="cta" id="dnOk">Done</button></div></div>`;
     $('#dnList', v).onclick = openPreviewList;
   } else {
     const failed = r.failed ? `<details class="failed"><summary>${plural(r.failed, 'item')} stayed where they were (click for details)</summary>${(r.failedList || []).map(esc).join('<br>')}</details>` : '';
-    v.innerHTML = `<div class="center">${orb('done')}<div class="big">${r.moved ? fmt(r.movedKb) + ' moved to the Trash' : 'Nothing was moved'}</div>
+    v.innerHTML = `<div class="center">${hero('done')}<div class="big">${r.moved ? '<span id="dnKb"></span> moved to the Trash' : 'Nothing was moved'}</div>
       <p class="lede">${r.moved ? `${plural(r.moved, 'item')} are in the folder “${esc(r.runName)}” in your Trash. Use your Mac as normal, then empty the Trash when you're sure.` : ''}</p>${failed}
       <div class="btnrow">${r.moved ? `<button class="ghost" id="dnUndo">${ic('undo')} Undo</button><button class="ghost" id="dnTrash">Show in Trash</button>` : ''}<button class="cta" id="dnOk">Done</button></div></div>`;
     if (r.moved) {
+      countUp($('#dnKb', v), r.movedKb);
       $('#dnUndo', v).onclick = () => undoByFolder(r.runName, onClose);
       $('#dnTrash', v).onclick = () => api('open-trash');
     }
@@ -530,7 +753,7 @@ function drawDone(v, r, onClose) {
 async function openPreviewList() {
   const j = await api('open-preview-list');
   if (!j.ok) showError(j);
-  else if (INFO && INFO.test) toast('Test mode: the list is in Logs/SafeSweep/last-preview.txt');
+  else if (INFO && INFO.test) toast('Test mode: the list is in Logs/SweeperA/last-preview.txt');
 }
 
 /* ======================================================================
@@ -559,39 +782,42 @@ async function scanList(S, kind, redraw) {
 function renderClean() {
   const v = $('#v-clean'), K = KINDS[C.kind];
   if (!NATIVE && !DEV) {
-    v.innerHTML = `<div class="center">${orb('clean')}<div class="big">This is the inside of the SafeSweep app</div>
-      <p class="lede">To use it, open SafeSweep.app on your Mac. To see the design with sample numbers, open ui/prototype.html.</p></div>`;
+    v.innerHTML = `<div class="center">${hero('clean', 'float')}<div class="big">This is the inside of the SweeperA app</div>
+      <p class="lede">To use it, open SweeperA.app on your Mac.</p></div>`;
     return;
   }
   if (!INFO) {
-    v.innerHTML = `<div class="center">${orb('clean', 210, 'still')}<div class="big">SafeSweep's engine did not answer</div>
-      <p class="lede" id="infoErr">Starting… If this stays, the app may be damaged: download it again.</p><button class="cta" id="retry">Try again</button></div>`;
+    v.innerHTML = `<div class="center">${hero('clean', 'still')}<div class="big">SweeperA's engine did not answer</div>
+      <p class="lede" id="infoErr">Starting… If this stays, the app may be damaged: download it again.</p><button class="cta" id="retry">Try Again</button></div>`;
     $('#retry').onclick = async () => { const j = await loadInfo(); if (!j.ok) $('#infoErr').textContent = j.error + (j.detail ? ' ' + j.detail : ''); renderClean(); };
     return;
   }
   if (C.state === 'idle') {
-    v.innerHTML = `<div class="center">${orb('clean')}
+    const used = INFO.diskTotalKb ? Math.min(100, Math.round(100 * INFO.diskUsedKb / INFO.diskTotalKb)) : 0;
+    v.innerHTML = `<div class="center">${hero('clean', 'float')}
       <div class="big">Free up space, safely</div>
-      <p class="sub">${fmt(INFO.diskFreeKb)} free of ${fmt(INFO.diskTotalKb)}</p>
-      <button class="cta" id="scan">Scan my Mac</button>${promise}
-      <p class="also">Also look for: <button class="link" data-k="installer">Installer files</button> · <button class="link" data-k="purge">Build folders</button></p>
-      ${INFO.fullDisk === false ? '<div class="banner">SafeSweep can\'t look inside some protected folders yet. <button class="link" id="fda">Give it Full Disk Access</button> to find more (you can skip this).</div>' : ''}</div>`;
+      <p class="sub">${fmt(INFO.diskFreeKb)} available of ${fmt(INFO.diskTotalKb)}</p>
+      <div class="disk"><div class="bar"><i style="width:${used}%"></i></div><div class="lbl"><span>${fmt(INFO.diskUsedKb)} used</span><span>${used}%</span></div></div>
+      <button class="cta" id="scan">Scan My Mac</button>${promise}
+      <p class="also">Also look for <button class="link" data-k="installer">Installer files</button> · <button class="link" data-k="purge">Build folders</button></p>
+      ${INFO.fullDisk === false ? `<div class="banner">${ic('lock', 16)}<span>SweeperA can't look inside some protected folders yet. <button class="link" id="fda">Give it Full Disk Access</button> to find more (you can skip this).</span></div>` : ''}</div>`;
     $('#scan').onclick = () => scanList(C, 'clean', renderClean);
     $$('[data-k]', v).forEach(b => b.onclick = () => scanList(C, b.dataset.k, renderClean));
     if ($('#fda')) $('#fda').onclick = () => api('open-fda');
   } else if (C.state === 'scan') {
-    v.innerHTML = `<div class="center">${orb('clean', 210, 'scan')}
+    v.innerHTML = `<div class="center">${hero('clean', 'scan')}
       <div class="big">Scanning…</div><p class="sub">${esc(K.scanning)} · ${timerSpan()}</p>
-      <p class="lede" style="margin-top:14px">Only looking: nothing changes while SafeSweep scans.</p>${promise}</div>`;
+      <p class="lede" style="margin-top:14px">Only looking: nothing changes while SweeperA scans.</p>${promise}</div>`;
   } else if (C.state === 'empty') {
-    v.innerHTML = `<div class="center">${orb('done')}<div class="big">${esc(K.empty)}</div>
+    v.innerHTML = `<div class="center">${hero('done')}<div class="big">${esc(K.empty)}</div>
       <p class="sub">${C.data.skipRunning ? 'Skipped while open: ' + esc(C.data.skipRunning) : '&nbsp;'}</p><button class="cta" id="back">Back</button></div>`;
     $('#back').onclick = () => { C.state = 'idle'; renderClean(); };
   } else if (C.state === 'found') {
-    v.innerHTML = `<div class="center">${orb('clean')}
-      <div class="big">${fmt(C.data.totalKb)} found</div>
+    v.innerHTML = `<div class="center">${hero('clean', 'float')}
+      <div class="big"><span id="foundKb"></span> found</div>
       <p class="sub">${plural(C.data.items, 'item')} in ${plural(C.data.groups.length, 'group')} · <a id="again">Scan again</a> · <a id="cancel">Start over</a></p>
-      <button class="cta" id="review">Review results</button>${promise}</div>`;
+      <button class="cta" id="review">Review Results</button>${promise}</div>`;
+    countUp($('#foundKb', v), C.data.totalKb);
     $('#again').onclick = () => scanList(C, C.kind, renderClean);
     $('#cancel').onclick = () => { C.state = 'idle'; renderClean(); };
     $('#review').onclick = () => { C.state = 'review'; renderClean(); };
@@ -606,11 +832,11 @@ function renderClean() {
 /* ======================================================================
    APPS
    ====================================================================== */
-const A = { list: null, loading: false, err: null, sel: new Set(), sort: 'size', q: '', scan: null, scanning: false, seq: 0, toggled: new Map(), icons: {} };
-const TM_COL = ['#4a5f9c', '#6656a3', '#3d769c', '#58698f', '#76649c', '#446a87', '#585790', '#4c7b95'];
+const A = { list: null, loading: false, err: null, sel: new Set(), sort: 'size', q: '', scan: null, scanning: false, seq: 0, toggled: new Map(), icons: {}, intro: false };
+const TM_COL = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#30b0c7', '#32ade6'];
 const hashCol = s => TM_COL[Array.from(s).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TM_COL.length];
 const logo = (a, cls = '') => A.icons[a.path] ? `<img class="applogo ${cls}" src="${A.icons[a.path]}" alt="">`
-  : `<span class="applogo ${cls}" style="background:${hashCol(a.name)}">${esc(a.name.charAt(0).toUpperCase())}</span>`;
+  : `<span class="applogo ${cls}" style="background-color:${hashCol(a.name)}">${esc(a.name.charAt(0).toUpperCase())}</span>`;
 const gKey = g => g.section + '|' + g.label;
 const gOn = g => A.toggled.has(gKey(g)) ? A.toggled.get(gKey(g)) : g.on;
 const groupsFor = a => A.scan ? A.scan.groups.filter(g => g.section === a.name) : [];
@@ -646,19 +872,30 @@ function renderApps() {
   const v = $('#v-apps');
   if (A.loading || (!A.list && !A.err)) { v.innerHTML = centerMsg('apps', 'Measuring your apps…', `Sizes take a moment · ${timerSpan()}`, 'scan'); return; }
   if (A.err) {
-    v.innerHTML = `<div class="center">${orb('apps', 210, 'still')}<div class="big">Could not list your apps</div><p class="lede">${esc(A.err)}</p><button class="cta" id="retry">Try again</button></div>`;
+    v.innerHTML = `<div class="center">${hero('apps', 'still')}<div class="big">Could not list your apps</div><p class="lede">${esc(A.err)}</p><button class="cta" id="retry">Try Again</button></div>`;
     $('#retry').onclick = loadApps;
     return;
   }
   v.innerHTML = `<div class="head"><div><h2>Installed apps</h2><p>${plural(A.list.length, 'app')} · ${fmt(sum(A.list, a => a.kb))} · <button class="link" id="appRe">Refresh</button></p></div>
-      <div class="sorts"><button data-s="size">Size</button><button data-s="name">Name</button><button data-s="used">Last used</button><input class="search" id="q" placeholder="Search apps" value="${esc(A.q)}"></div></div>
+      <div class="tools"><div class="seg" id="seg"><span class="thumb"></span><button data-s="size">Size</button><button data-s="name">Name</button><button data-s="used">Last Used</button></div>
+      <label class="searchf">${ic('search', 13)}<input class="search" id="q" placeholder="Search" value="${esc(A.q)}"></label></div></div>
     <div class="scroll"><div class="list" id="appList"></div></div>
     <div class="foot"><span class="info" id="appInfo"></span><span class="safe">Each app and its leftovers go to the Trash. Apple's own apps are never listed.</span><button class="cta" id="appGo"></button></div>`;
   $('#q').oninput = e => { A.q = e.target.value; drawAppList(); };
   $('#appRe').onclick = () => { A.sel.clear(); A.scan = null; A.toggled.clear(); loadApps(); };
   $$('[data-s]', v).forEach(b => b.onclick = () => { A.sort = b.dataset.s; drawAppList(); });
   $('#appGo').onclick = uninstallChosen;
+  A.intro = true;
   drawAppList();
+  requestAnimationFrame(() => { const s = $('#seg'); if (s) s.classList.add('ready'); });
+}
+// The white "thumb" of the Size / Name / Last Used control slides to the chosen one.
+function moveThumb() {
+  const seg = $('#seg'), b = seg && $(`[data-s="${A.sort}"]`, seg);
+  if (!b) return;
+  const t = $('.thumb', seg);
+  t.style.width = b.offsetWidth + 'px';
+  t.style.transform = `translateX(${b.offsetLeft}px)`;
 }
 function filesHtml(a, groups) {
   if (A.scanning || !A.scan) return '<div class="h">Looking for its files…</div>';
@@ -671,14 +908,17 @@ function drawAppList() {
   const list = $('#appList');
   if (!list) return;
   $$('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === A.sort));
+  moveThumb();
+  list.classList.toggle('intro', A.intro);
+  A.intro = false;
   const q = A.q.trim().toLowerCase();
   const used = a => { const d = a.lastUsed ? daysAgo(a.lastUsed) : null; return d == null ? -1 : d; };
   const apps = A.list.filter(a => a.name.toLowerCase().includes(q)).sort((x, y) =>
     A.sort === 'name' ? x.name.localeCompare(y.name) : A.sort === 'used' ? used(y) - used(x) : y.kb - x.kb);
-  list.innerHTML = apps.map(a => {
+  list.innerHTML = apps.map((a, i) => {
     const on = A.sel.has(a.path), groups = on ? groupsFor(a) : [];
     const rm = sum(groups.filter(gOn), g => g.kb);
-    return `<div class="row app ${on ? 'on-box' : ''} ${a.running ? 'off' : ''}" data-p="${esc(a.path)}">
+    return `<div class="row app ${on ? 'on-box' : ''} ${a.running ? 'off' : ''}" data-p="${esc(a.path)}"${delay(i)}>
         ${logo(a)}
         <div><div class="t">${esc(a.name)}${a.running ? '<span class="tag amber">open now</span>' : ''}</div><div class="d">${fmt(a.kb)} · ${a.lastUsed ? 'used ' + ago(a.lastUsed) : 'last use not known'}</div></div>
         <span class="s">${on && A.scan && !A.scanning ? 'Removes ' + fmt(rm) : ''}</span><span class="right-box"><span class="box">${CHECK}</span></span></div>
@@ -729,8 +969,8 @@ function uninstallChosen() {
     const j = await api('apply', 'uninstall', ids, ...(confirmed ? ['--confirmed'] : []));
     busy(false);
     if (!j.ok) return showError(j);
-    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show full list', onClick: openPreviewList },
-      text: `SafeSweep would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.` });
+    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show Full List', onClick: openPreviewList },
+      text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.` });
     A.sel.clear(); A.scan = null; A.toggled.clear();
     loadApps(); loadInfo();
     sheet({ title: j.moved ? `${fmt(j.movedKb)} moved to the Trash` : 'Nothing was moved', info: true, action: 'Done',
@@ -757,16 +997,16 @@ async function loadTasks() {
 function renderOptimize() {
   const v = $('#v-optimize');
   if (O.state === 'intro') {
-    v.innerHTML = `<div class="center">${orb('optimize')}<div class="big">Optimize</div>
+    v.innerHTML = `<div class="center">${hero('optimize', 'float')}<div class="big">Optimize</div>
       <p class="lede">Small repairs and refreshes for a Mac that feels slow or acts oddly. You choose which ones run. Anything removed goes to the Trash.</p>
-      <button class="cta" id="optOpen">Choose tasks</button></div>`;
+      <button class="cta" id="optOpen">Choose Tasks</button></div>`;
     $('#optOpen').onclick = () => { O.state = 'list'; loadTasks(); };
     return;
   }
   if (O.loading || !O.tasks) { v.innerHTML = centerMsg('optimize', 'Checking what can be refreshed…', timerSpan(), 'scan'); return; }
-  v.innerHTML = `<div class="head"><div><h2>Optimize</h2><p>Tick the ones you want · ${plural(O.tasks.length, 'task')}</p></div><button class="ghost" id="optBack">Back</button></div>
-    <div class="scroll"><div class="list">${O.tasks.map(t => `<div class="row ${O.sel.has(t.id) ? 'on-box' : ''}" data-id="${esc(t.id)}" style="grid-template-columns:22px 1fr">
-      <span class="box">${CHECK}</span><div><div class="t" style="font-weight:500">${esc(t.label)}${t.admin ? '<span class="tag amber">password</span>' : ''}${t.on ? '' : '<span class="tag">starts unticked</span>'}</div></div></div>`).join('')}</div></div>
+  v.innerHTML = `<div class="head"><div><h2>Optimize</h2><p>Tick the ones you want · ${plural(O.tasks.length, 'task')}</p></div><button class="ghost" id="optBack">${ic('back', 13)} Back</button></div>
+    <div class="scroll"><div class="list intro">${O.tasks.map((t, i) => `<div class="row ${O.sel.has(t.id) ? 'on-box' : ''}" data-id="${esc(t.id)}" style="grid-template-columns:20px 1fr;animation-delay:${Math.min(i, 14) * 28}ms">
+      <span class="box">${CHECK}</span><div><div class="t">${esc(t.label)}${t.admin ? '<span class="tag amber">password</span>' : ''}${t.on ? '' : '<span class="tag">starts unticked</span>'}</div></div></div>`).join('')}</div></div>
     <div class="foot"><span class="info" id="optInfo"></span><span class="safe">Anything removed goes to the Trash. Tasks marked "password" ask for your Mac password.</span><button class="cta" id="optGo"></button></div>`;
   const upd = () => {
     const k = O.sel.size;
@@ -785,9 +1025,9 @@ function renderOptimize() {
       const j = await api('optimize-run', ids, ...(confirmed ? ['--confirmed'] : []));
       busy(false);
       if (!j.ok) return showError(j);
-      if (j.preview) return sheet({ title: 'Preview: nothing was changed', text: 'SafeSweep would do these tasks:', items: j.tasks.map(esc), info: true, action: 'Done' });
+      if (j.preview) return sheet({ title: 'Preview: nothing was changed', text: 'SweeperA would do these tasks:', items: j.tasks.map(esc), info: true, action: 'Done' });
       sheet({ title: 'Optimize finished', text: j.moved ? `Old files went to the folder “${esc(j.runName)}” in your Trash.` : '', items: j.results.map(esc), info: true, action: 'Done',
-        extra: j.moved ? { label: 'Undo the moved files', onClick: () => undoByFolder(j.runName) } : undefined });
+        extra: j.moved ? { label: 'Undo the Moved Files', onClick: () => undoByFolder(j.runName) } : undefined });
       loadInfo();
     };
     if (preview) return go(false);
@@ -835,25 +1075,26 @@ function crumbs(dir, home) {
   (inHome ? dir.slice(home.length) : dir).split('/').filter(Boolean).forEach(p => { acc += '/' + p; out.push({ name: p, path: acc }); });
   return out;
 }
-function renderAnalyze() {
+const SEPR = '<svg class="sepr" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>';
+function renderAnalyze(still) {
   const v = $('#v-analyze');
   if (Z.list) return renderAzList(v);
   if (Z.loading || !Z.data) {
-    v.innerHTML = `<div class="center">${orb('analyze', 210, 'scan')}<div class="big">Measuring…</div>
+    v.innerHTML = `<div class="center">${hero('analyze', 'scan')}<div class="big">Measuring…</div>
       <p class="sub">${esc(Z.dir ? homePretty(Z.dir) : 'your home folder')} · ${timerSpan()}</p>
-      <p class="lede" style="margin-top:12px">Big folders take a while the first time. Nothing changes while SafeSweep measures.</p></div>`;
+      <p class="lede" style="margin-top:12px">Big folders take a while the first time. Nothing changes while SweeperA measures.</p></div>`;
     return;
   }
   const d = Z.data, items = d.items, cr = crumbs(d.dir, d.home);
   const usedPct = d.diskTotalKb ? Math.round(100 * d.diskUsedKb / d.diskTotalKb) : 0;
-  v.innerHTML = `<div class="az"><div class="azl"><div class="top">${orb('analyze', 120, 'still')}<p class="sub" style="margin-top:6px">${plural(items.length, 'item')} · ${fmt(d.totalKb)}</p></div>
+  v.innerHTML = `<div class="az"><div class="azl"><div class="top">${hero('analyze', 'sm still')}<p class="sub" style="margin-top:4px;font-size:12px">${plural(items.length, 'item')} · ${fmt(d.totalKb)}</p></div>
       <div class="lbl">Current folder</div>
-      <div class="folders">${items.map((k, i) => `<div class="fold ${Z.sel === k.path ? 'sel' : ''}" data-i="${i}" title="${esc(k.name)}">${ic(k.dir ? 'folder' : 'file', 15)}<span>${esc(k.name)}<small>${fmt(k.kb)}${k.canTrash ? '' : ' · protected'}</small></span>${k.dir ? CHEV : '<span></span>'}</div>`).join('') || '<div class="empty">This folder is empty.</div>'}</div>
-      <div class="more"><button class="ghost sm" data-l="old-downloads">Old downloads</button><button class="ghost sm" data-l="big-files">Big files</button></div></div>
-    <div class="azr"><div class="crumb">${cr.map((c, i) => i < cr.length - 1 ? `<button data-go="${esc(c.path)}">${esc(c.name)}</button> ›` : `<span class="cur">${esc(c.name)}</span>`).join(' ')}
+      <div class="folders ${still ? '' : 'intro'}">${items.map((k, i) => `<div class="fold ${Z.sel === k.path ? 'sel' : ''}" data-i="${i}" title="${esc(k.name)}"${delay(i)}>${ic(k.dir ? 'folder' : 'file', 16)}<span>${esc(k.name)}<small>${fmt(k.kb)}${k.canTrash ? '' : ' · protected'}</small></span>${k.dir ? CHEV : '<span></span>'}</div>`).join('') || '<div class="empty">This folder is empty.</div>'}</div>
+      <div class="more"><button class="ghost sm" data-l="old-downloads">Old Downloads</button><button class="ghost sm" data-l="big-files">Big Files</button></div></div>
+    <div class="azr"><div class="crumb">${cr.map((c, i) => i < cr.length - 1 ? `<button data-go="${esc(c.path)}">${esc(c.name)}</button>${SEPR}` : `<span class="cur">${esc(c.name)}</span>`).join('')}
       <span style="flex:1"></span><button class="link" id="azRe" title="Measure again">Refresh</button>
-      <span class="use"><span class="ubar"><i style="width:${usedPct}%"></i></span>Used ${fmt(d.diskUsedKb)} / ${fmt(d.diskTotalKb)}</span></div>
-      <div class="tm" id="tm"></div></div></div>
+      <span class="use"><span class="ubar"><i style="width:${usedPct}%"></i></span>${fmt(d.diskUsedKb)} of ${fmt(d.diskTotalKb)}</span></div>
+      <div class="tm ${still ? 'still' : ''}" id="tm"></div></div></div>
     <div class="foot" id="azFoot"></div>`;
   const openIt = k => { if (k.dir) azOpen(k.path); };
   $$('.fold', v).forEach(f => {
@@ -868,11 +1109,11 @@ function renderAnalyze() {
   requestAnimationFrame(() => {
     const W = tm.clientWidth, H = tm.clientHeight, shown = items.filter(k => k.kb > 0);
     if (W < 20 || H < 20 || !shown.length) { if (!shown.length) tm.innerHTML = '<div class="empty">Nothing here takes up space.</div>'; return; }
-    squarify(shown.map((k, i) => ({ v: k.kb, k, c: TM_COL[i % TM_COL.length] })), 0, 0, W, H).forEach(r => {
+    squarify(shown.map((k, i) => ({ v: k.kb, k, c: TM_COL[i % TM_COL.length] })), 0, 0, W, H).forEach((r, i) => {
       const t = document.createElement('div'), g = 2;
       t.className = 'tile' + (Z.sel === r.k.path ? ' sel' : '') + (r.k.canTrash ? '' : ' prot');
       t.dataset.p = r.k.path;
-      t.style.cssText = `left:${r.x + g}px;top:${r.y + g}px;width:${Math.max(0, r.w - 2 * g)}px;height:${Math.max(0, r.h - 2 * g)}px;background:${r.c}`;
+      t.style.cssText = `left:${r.x + g}px;top:${r.y + g}px;width:${Math.max(0, r.w - 2 * g)}px;height:${Math.max(0, r.h - 2 * g)}px;background-color:${r.c};animation-delay:${Math.min(i, 16) * 22}ms`;
       t.innerHTML = r.w > 80 && r.h > 44 ? `<b>${ic(r.k.dir ? 'folder' : 'file', 13)}${esc(r.k.name)}</b><small>${fmt(r.k.kb)}</small>` : '';
       t.title = r.k.name + ' · ' + fmt(r.k.kb) + (r.k.dir ? ' · double-click to open' : '');
       t.onclick = () => azSelect(r.k.path);
@@ -894,7 +1135,7 @@ function drawAzFoot() {
   if (!f) return;
   const s = Z.sel ? Z.data.items.find(i => i.path === Z.sel) : null;
   f.innerHTML = `<span class="info">${s ? `${esc(s.name)} · ${fmt(s.kb)}` : 'Nothing selected'}</span>
-    <span class="safe">${!s ? 'Click to select · double-click a folder to open it' : s.canTrash ? '' : 'SafeSweep never moves this one: it is an important folder or on your protected list.'}</span>
+    <span class="safe">${!s ? 'Click to select · double-click a folder to open it' : s.canTrash ? '' : 'SweeperA never moves this one: it is an important folder or on your protected list.'}</span>
     ${s ? `<button class="ghost" id="azShow">Show in Finder</button>${s.dir ? '<button class="ghost" id="azIn">Open</button>' : ''}` : ''}
     <button class="cta" id="azGo" ${s && !s.canTrash ? 'disabled' : ''}>${s && !s.canTrash ? 'Protected' : (preview ? 'Preview' : 'Move to Trash') + (s ? ' · ' + fmt(s.kb) : '')}</button>`;
   if (s) {
@@ -909,7 +1150,7 @@ function azTrash(s) {
     const j = await api('trash-path', s.path, ...(confirmed ? ['--confirmed'] : []));
     busy(false);
     if (!j.ok) return showError(j);
-    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', text: `SafeSweep would move “${esc(s.name)}”, ${fmt(j.kb)}, to the Trash. Nothing was moved.` + (j.notes.length ? '<br><br>' + j.notes.map(esc).join('<br>') : '') });
+    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', text: `SweeperA would move “${esc(s.name)}”, ${fmt(j.kb)}, to the Trash. Nothing was moved.` + (j.notes.length ? '<br><br>' + j.notes.map(esc).join('<br>') : '') });
     if (j.moved) {
       toast(`“${s.name}” moved to the Trash`);
       Z.cache.clear(); loadInfo(); azOpen(Z.data.dir, true);
@@ -918,7 +1159,7 @@ function azTrash(s) {
   if (preview) return go(false);
   const lib = s.pkg && !/\.app$/i.test(s.name);
   sheet({ title: `Move “${s.name}” to the Trash?`, action: 'Move to Trash', items: [`<b>${esc(homePretty(s.path))}</b>`],
-    text: `${fmt(s.kb)}. It goes into a SafeSweep folder in your Trash. Undo puts it back.` + (lib ? '<br><br><b>This is a whole library used by an app (Photos, Final Cut Pro, Music…). Everything inside it goes to the Trash.</b>' : ''),
+    text: `${fmt(s.kb)}. It goes into a SweeperA folder in your Trash. Undo puts it back.` + (lib ? '<br><br><b>This is a whole library used by an app (Photos, Final Cut Pro, Music…). Everything inside it goes to the Trash.</b>' : ''),
     onGo: () => go(true) });
 }
 function renderAzList(v) {
@@ -926,19 +1167,26 @@ function renderAzList(v) {
   if (L.state === 'scan') { v.innerHTML = centerMsg('analyze', 'Looking…', `${esc(K.scanning)} · ${timerSpan()}`, 'scan'); return; }
   if (L.state === 'idle') return back();
   if (L.state === 'empty' || L.state === 'found' && !L.data.items) {
-    v.innerHTML = `<div class="center">${orb('done')}<div class="big">${esc(K.empty)}</div><button class="cta" id="back">Back</button></div>`;
+    v.innerHTML = `<div class="center">${hero('done')}<div class="big">${esc(K.empty)}</div><button class="cta" id="back">Back</button></div>`;
     $('#back').onclick = back;
     return;
   }
   if (L.state === 'done') return drawDone(v, L.result, () => { if (L.result.preview) { L.state = 'found'; renderAnalyze(); } else { Z.cache.clear(); back(); azOpen(Z.data ? Z.data.dir : '', true); } });
   drawReview(v, L, { title: K.review, sub: K.sub, onBack: back, onDone: r => { L.result = r; L.state = 'done'; renderAnalyze(); } });
 }
-window.addEventListener('resize', () => { if (TAB === 'analyze' && Z.data && !Z.list && !Z.loading) renderAnalyze(); });
+let resizeT = 0;
+window.addEventListener('resize', () => {
+  moveNavSel(false);
+  if (TAB === 'apps') moveThumb();
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { if (TAB === 'analyze' && Z.data && !Z.list && !Z.loading) renderAnalyze(true); }, 120);
+});
 
 /* ======================================================================
-   STATUS (read only)
+   STATUS (read only). Built once, then only the numbers change, so the
+   rings and bars glide to their new values.
    ====================================================================== */
-const ST = { data: null, cpu: [], busy: false };
+const ST = { data: null, cpu: [], busy: false, shape: '' };
 async function statusTick(first) {
   if (first) renderStatus();
   if (ST.busy) return;
@@ -953,12 +1201,44 @@ async function statusTick(first) {
   if (TAB === 'status') renderStatus();
 }
 setInterval(() => { if (TAB === 'status' && !document.hidden && ST.data) statusTick(false); }, 3000);
-const card = (dot, label, badge, body, cls = '') => `<div class="card ${cls}"><div class="k"><span><i style="background:${dot}"></i>${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</div>${body}</div>`;
+const gauge = (k, color) => `<svg class="gauge" viewBox="0 0 60 60" aria-hidden="true"><circle class="tr" cx="30" cy="30" r="24"/><circle class="fg" data-r="${k}" cx="30" cy="30" r="24" style="stroke:${color}"/></svg>`;
 const val = x => x == null || x === '' ? '—' : x;
 function renderStatus() {
   const v = $('#v-status'), s = ST.data;
-  if (!s) { v.innerHTML = centerMsg('status', 'Reading your Mac…', 'Status only looks: it never changes anything', 'scan'); return; }
+  if (!s) { ST.shape = ''; v.innerHTML = centerMsg('status', 'Reading your Mac…', 'Status only looks: it never changes anything', 'scan'); return; }
+  const shape = s.battPct != null ? 'battery' : 'desktop';
+  if (ST.shape !== shape || !$('.grid', v)) {
+    ST.shape = shape;
+    buildStatus(v, shape === 'battery');
+    requestAnimationFrame(() => requestAnimationFrame(() => fillStatus(s)));
+  } else fillStatus(s);
+}
+function buildStatus(v, batt) {
+  const card = (label, badgeKey, body, cls = '') => `<div class="card ${cls}"><div class="k"><span>${label}</span>${badgeKey ? `<span class="badge" data-k="${badgeKey}"></span>` : ''}</div>${body}</div>`;
+  const ringBody = (k, color, mk) => `<div class="cb"><div class="v" data-k="${k}">—</div>${gauge(k, color)}</div><div class="m" data-k="${mk}"></div>`;
+  v.innerHTML = `<div class="scroll"><div class="grid">
+    ${card('Health', 'health', ringBody('score', 'var(--green)', 'why'))}
+    ${card('CPU', 'cores', '<div class="cb"><div class="v" data-k="cpu">—</div></div><div class="spark" data-k="spark"></div><div class="m" data-k="load"></div>')}
+    ${card('Memory', 'ram', ringBody('mem', 'var(--purple)', 'memUsed'))}
+    ${card('Disk', 'disk', ringBody('free', 'var(--orange)', 'diskUsed'))}
+    ${batt ? card('Battery', 'battState', ringBody('batt', 'var(--green)', 'cycles')) : card('Battery', '', '<div class="v" style="font-size:20px;margin-top:12px">No battery</div><div class="m">Desktop Macs have none</div>')}
+    ${card('This Mac', 'os', `<div class="macrow"><span class="sym" style="background:${tileBg('mac')}">${glyph('mac', 28)}</span><div style="min-width:0"><div class="v" data-k="model">Mac</div><div class="chip" data-k="chip"></div></div></div><div class="m" data-k="specs"></div>`, 'w2')}
+    ${card('Uptime', '', '<div class="cb"><div class="v" data-k="up">—</div></div><div class="m">Restart now and then: it clears memory</div>')}
+  </div>
+  <div class="proc"><table><thead><tr><th>Busiest apps right now</th><th class="r">Memory</th><th>CPU</th></tr></thead><tbody data-k="procs"></tbody></table></div>
+  <p class="note">Read only: Status never changes anything.</p></div>`;
+}
+function fillStatus(s) {
+  const v = $('#v-status');
+  const set = (k, html) => { const e = v.querySelector(`[data-k="${k}"]`); if (e && e.innerHTML !== html) e.innerHTML = html; };
+  const ring = (k, pct, color) => {
+    const e = v.querySelector(`[data-r="${k}"]`);
+    if (!e) return;
+    e.style.strokeDashoffset = (150.8 * (1 - Math.max(0, Math.min(100, +pct || 0)) / 100)).toFixed(1);
+    if (color) e.style.stroke = color;
+  };
   const gb = bytes => bytes == null ? null : (bytes / 1e9).toFixed(1);
+  const unit = s2 => { const p = String(s2).split(' '); return `${p[0]}<small>${p[1] || ''}</small>`; };
   const ram = s.memTotal ? Math.round(s.memTotal / 1073741824) + ' GB' : '';
   const usedPct = s.diskFreePct == null ? null : 100 - s.diskFreePct;
   const why = [];
@@ -967,19 +1247,34 @@ function renderStatus() {
   if (s.diskFreePct != null && s.diskFreePct < 20) why.push('the disk is nearly full');
   if (s.uptimeDays != null && s.uptimeDays >= 30) why.push('a restart is due');
   const up = /^(\d+)d (\d+)h/.exec(s.uptime || '');
-  v.innerHTML = `<div class="grid">
-    ${card('#7ee2c8', 'Health', esc(s.health), `<div class="v">${val(s.score)}<small>/100</small></div><span class="orbmini">${orb('status', 64, 'still')}</span><div class="m">${why.length ? 'Worth a look: ' + why.join(', ') : 'All checks passed'}</div>`)}
-    ${card('#8fb4ff', 'CPU', s.cores ? s.cores + ' cores' : '', `<div class="v">${val(s.cpu)}<small>%</small></div><div class="spark">${ST.cpu.map(c => `<i style="height:${Math.max(6, Math.min(100, c))}%"></i>`).join('')}</div><div class="m">Load ${esc(val(s.load))}</div>`)}
-    ${card('#b59cff', 'Memory', ram, `<div class="v">${val(s.memPct)}<small>%</small></div><div class="meter"><i style="width:${s.memPct || 0}%;background:#b59cff"></i></div><div class="m">${s.memUsed != null ? gb(s.memUsed) + ' GB used' : '—'}</div>`)}
-    ${card('#f5c26b', 'Disk', s.diskTotalKb ? fmt(s.diskTotalKb) : '', `<div class="v">${s.diskFreeKb != null ? fmt(s.diskFreeKb).replace(' ', '<small>') + ' free</small>' : '—'}</div><div class="meter"><i style="width:${usedPct || 0}%;background:var(--amber)"></i></div><div class="m">${usedPct != null ? usedPct + '% used' : '—'}</div>`)}
-    ${card('#7ee2a0', 'Battery', '', s.battPct != null ? `<div class="v">${s.battPct}<small>%${s.battState ? ' · ' + esc(s.battState) : ''}</small></div><div class="meter"><i style="width:${s.battPct}%;background:#7ee2a0"></i></div><div class="m">${s.cycles != null ? s.cycles + ' charge cycles' : 'Laptops only'}</div>` : '<div class="v" style="font-size:18px;margin-top:12px">No battery</div><div class="m">Desktop Macs have none</div>')}
-    ${card('#a3abc4', 'This Mac', esc(s.os || ''), `<div class="v" style="font-size:20px;margin-top:12px">${esc(s.modelName || s.model || 'Mac')}<small>${esc(s.chip || '')}</small></div><div class="m">${[s.cores ? s.cores + ' cores' : '', ram ? ram + ' memory' : '', s.diskTotalKb ? fmt(s.diskTotalKb) + ' disk' : ''].filter(Boolean).join(' · ')}</div>`, 'w2')}
-    ${card('#8fb4ff', 'Uptime', '', `<div class="v">${up ? `${up[1]}<small>d</small> ${up[2]}<small>h</small>` : esc(val(s.uptime))}</div><div class="m">Restart now and then: it clears memory</div>`)}
-  </div>
-  <div class="proc"><table><thead><tr><th>Busiest apps right now</th><th class="r">Memory</th><th>CPU</th></tr></thead><tbody>
-    ${(s.procs || []).map(p => `<tr><td>${esc(p.name)}</td><td class="n r">${p.memMb >= 1024 ? (p.memMb / 1024).toFixed(1) + ' GB' : Math.round(p.memMb) + ' MB'}</td><td class="n"><span class="minibar"><i style="width:${Math.min(100, p.cpu)}%"></i></span>${(+p.cpu).toFixed(1)}%</td></tr>`).join('') || '<tr><td class="n" colspan="3">Not available</td></tr>'}
-  </tbody></table></div>
-  <p class="sub" style="text-align:center;margin:-2px 0 12px;color:var(--dim)">Read only: Status never changes anything.</p>`;
+  set('health', esc(s.health || ''));
+  set('score', `${val(s.score)}<small>/100</small>`);
+  ring('score', s.score, s.score == null ? null : s.score >= 70 ? 'var(--green)' : s.score >= 40 ? 'var(--orange)' : 'var(--red)');
+  set('why', why.length ? 'Worth a look: ' + why.join(', ') : 'All checks passed');
+  set('cores', s.cores ? s.cores + ' cores' : '');
+  set('cpu', `${val(s.cpu)}<small>%</small>`);
+  set('spark', ST.cpu.map(c => `<i style="height:${Math.max(6, Math.min(100, c))}%"></i>`).join(''));
+  set('load', 'Load ' + esc(val(s.load)));
+  set('ram', ram);
+  set('mem', `${val(s.memPct)}<small>%</small>`);
+  ring('mem', s.memPct);
+  set('memUsed', s.memUsed != null ? gb(s.memUsed) + ' GB used' : '—');
+  set('disk', s.diskTotalKb ? fmt(s.diskTotalKb) : '');
+  set('free', s.diskFreeKb != null ? unit(fmt(s.diskFreeKb)) : '—');
+  ring('free', usedPct);
+  set('diskUsed', usedPct != null ? `free · ${usedPct}% used` : '—');
+  if (s.battPct != null) {
+    set('batt', `${s.battPct}<small>%</small>`);
+    set('battState', esc(s.battState || ''));
+    ring('batt', s.battPct, s.battPct <= 20 ? 'var(--red)' : null);
+    set('cycles', s.cycles != null ? s.cycles + ' charge cycles' : 'Laptops only');
+  }
+  set('os', esc(s.os || ''));
+  set('model', esc(s.modelName || s.model || 'Mac'));
+  set('chip', esc(s.chip || ''));
+  set('specs', [s.cores ? s.cores + ' cores' : '', ram ? ram + ' memory' : '', s.diskTotalKb ? fmt(s.diskTotalKb) + ' disk' : ''].filter(Boolean).join(' · '));
+  set('up', up ? `${up[1]}<small>d</small> ${up[2]}<small>h</small>` : esc(val(s.uptime)));
+  set('procs', (s.procs || []).map(p => `<tr><td>${esc(p.name)}</td><td class="n r">${p.memMb >= 1024 ? (p.memMb / 1024).toFixed(1) + ' GB' : Math.round(p.memMb) + ' MB'}</td><td class="n"><span class="minibar"><i style="width:${Math.min(100, p.cpu)}%"></i></span>${(+p.cpu).toFixed(1)}%</td></tr>`).join('') || '<tr><td class="n" colspan="3">Not available</td></tr>');
 }
 
 /* ======================================================================
@@ -987,6 +1282,7 @@ function renderStatus() {
    ====================================================================== */
 const U = { runs: null };
 const CMD = { clean: 'Clean', uninstall: 'Uninstall apps', analyze: 'Analyze', installer: 'Installer files', purge: 'Build folders', optimize: 'Optimize' };
+const RUNKIND = { clean: 'clean', uninstall: 'apps', analyze: 'analyze', installer: 'clean', purge: 'clean', optimize: 'optimize' };
 function when(d) {
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(d || '');
   if (!m) return d || '';
@@ -1005,19 +1301,24 @@ async function loadRuns() {
 }
 function renderUndo() {
   const v = $('#v-undo');
-  if (!U.runs) { v.innerHTML = centerMsg('undo', 'Loading…', ''); return; }
-  v.innerHTML = `<div class="head"><div><h2>Undo</h2><p>Every run is kept in its own folder in your Trash until you empty it</p></div>
-      <div class="acts"><button class="ghost" id="opTrash">Open Trash</button><button class="ghost" id="empty">Empty SafeSweep's Trash folders…</button></div></div>
-    <div class="scroll"><div class="list">${U.runs.map((r, i) => `<div class="run"><span class="ic">${ic(r.cmd === 'uninstall' ? 'box' : r.cmd === 'optimize' ? 'wrench' : r.cmd === 'analyze' ? 'chart' : 'trash', 18)}</span>
-      <div><div class="t">${esc(CMD[r.cmd] || r.cmd)}</div><div class="d">${esc(when(r.date))} · ${plural(r.items, 'item')} · ${fmt(r.kb)}${r.byFinder ? ` · ${r.byFinder} moved by Finder` : ''}</div></div>
-      <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">In the Trash</span><button class="ghost" data-i="${i}">${ic('undo')} Put back</button></div>`).join('')
-      || '<div class="empty">Nothing to undo. After a clean, it shows up here.</div>'}</div></div>`;
+  if (!U.runs) { v.innerHTML = centerMsg('undo', 'Loading…', '', 'scan'); return; }
+  if (!U.runs.length) {
+    v.innerHTML = `<div class="center">${hero('undo', 'float')}<div class="big">Nothing to undo</div>
+      <p class="lede">After a clean, it shows up here. Every run stays in its own folder in your Trash until you empty it, so you can put it back.</p>
+      <div class="btnrow"><button class="ghost" id="opTrash">Open Trash</button><button class="ghost" id="empty">Empty SweeperA's Trash Folders…</button></div></div>`;
+  } else {
+    v.innerHTML = `<div class="head"><div><h2>Undo</h2><p>Every run is kept in its own folder in your Trash until you empty it</p></div>
+        <div class="acts"><button class="ghost" id="opTrash">Open Trash</button><button class="ghost" id="empty">Empty SweeperA's Trash Folders…</button></div></div>
+      <div class="scroll"><div class="list intro">${U.runs.map((r, i) => `<div class="run"${delay(i)}><span class="ic" style="background:${tileBg(RUNKIND[r.cmd] || 'clean')}">${ic(r.cmd === 'uninstall' ? 'box' : r.cmd === 'optimize' ? 'wrench' : r.cmd === 'analyze' ? 'chart' : 'trash', 18)}</span>
+        <div><div class="t">${esc(CMD[r.cmd] || r.cmd)}</div><div class="d">${esc(when(r.date))} · ${plural(r.items, 'item')} · ${fmt(r.kb)}${r.byFinder ? ` · ${r.byFinder} moved by Finder` : ''}</div></div>
+        <span class="w">In the Trash</span><button class="ghost" data-i="${i}">${ic('undo')} Put Back</button></div>`).join('')}</div></div>`;
+  }
   $$('[data-i]', v).forEach(b => b.onclick = () => confirmUndo(U.runs[+b.dataset.i]));
   $('#opTrash').onclick = () => api('open-trash').then(j => { if (j.ok && INFO && INFO.test) toast('Test mode: Finder is not opened'); });
   $('#empty').onclick = emptyTrashFolders;
 }
 function confirmUndo(run, after) {
-  sheet({ title: `Put back ${plural(run.items, 'item')}?`, previewNote: false, action: 'Put back',
+  sheet({ title: `Put back ${plural(run.items, 'item')}?`, previewNote: false, action: 'Put Back',
     text: `Everything from “${esc(run.folder)}” goes back to where it was.` + (run.byFinder ? ` ${plural(run.byFinder, 'item')} were moved by Finder: put those back yourself from the Trash (right-click › Put Back).` : ''),
     onGo: async () => {
       busy(true, 'Putting things back…');
@@ -1040,8 +1341,8 @@ async function undoByFolder(folder, after) {
 async function emptyTrashFolders() {
   const j = await api('trash-folders');
   if (!j.ok) return showError(j);
-  if (!j.folders.length) return toast('There are no SafeSweep folders in the Trash.');
-  sheet({ title: 'Empty SafeSweep\'s Trash folders?', action: 'Delete for good', danger: true,
+  if (!j.folders.length) return toast('There are no SweeperA folders in the Trash.');
+  sheet({ title: 'Empty SweeperA\'s Trash folders?', action: 'Delete for Good', danger: true,
     text: `This deletes ${fmt(j.totalKb)} for good. It can't be undone. Anything else in your Trash is not touched.`,
     items: j.folders.map(f => `<b>${esc(f.name)}</b> · ${fmt(f.kb)}`),
     onGo: async () => {
@@ -1060,12 +1361,17 @@ async function emptyTrashFolders() {
    Start
    ====================================================================== */
 document.addEventListener('contextmenu', e => { if (NATIVE && !e.target.closest('.paths, .files, .sheet, .search')) e.preventDefault(); });
+document.body.classList.add(NATIVE ? 'native' : 'framed');
+// The window itself never scrolls (only the lists inside it do).
+$('.win').addEventListener('scroll', e => { e.currentTarget.scrollTop = 0; e.currentTarget.scrollLeft = 0; });
+buildNav();
+setChrome(TAB);
+requestAnimationFrame(() => moveNavSel(false));
+drawPreviewPill();
 (async () => {
-  if (NATIVE) document.body.classList.add('native');
   if (DEV) $('#caption').textContent = 'Test mode: this window is connected to a FAKE Mac inside a sandbox folder. Nothing on this computer is touched.';
   if (NATIVE || DEV) await loadInfo();
   renderClean();
-  nativeMsg({ tint: TINT.clean });
 })();
 </script>
 </body>

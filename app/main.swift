@@ -1,8 +1,8 @@
 // =============================================================================
-//  SafeSweep: the Mac window.
+//  SweeperA: the Mac window.
 //
 //  This is only a small "shell". It opens a window, shows ui/app.html in it,
-//  and runs the "safesweep" script (inside the app) when the page asks.
+//  and runs the "sweepera" script (inside the app) when the page asks.
 //  All the cleaning rules and every safety check live in that script:
 //  this file cannot move or delete anything by itself.
 //
@@ -12,7 +12,7 @@
 import Cocoa
 import WebKit
 
-/// The requests the page may send (the first word after "safesweep api").
+/// The requests the page may send (the first word after "sweepera api").
 /// Anything else is refused before the script is even started.
 let allowedRequests: Set<String> = [
     "info", "set-preview", "scan", "apply", "trash-path", "apps",
@@ -20,7 +20,7 @@ let allowedRequests: Set<String> = [
     "trash-folders", "empty-trash", "reveal", "open-trash", "open-preview-list", "open-fda",
 ]
 
-/// "#232c4a" -> a colour (used to match the title bar to the page).
+/// "#f5f5f7" -> a colour (used to match the window to the page while it loads).
 func colorFromHex(_ hex: String) -> NSColor? {
     var s = hex.trimmingCharacters(in: .whitespaces)
     if s.hasPrefix("#") { s.removeFirst() }
@@ -48,13 +48,32 @@ func appIconDataURL(_ path: String) -> String? {
     return "data:image/png;base64," + png.base64EncodedString()
 }
 
+/// The top 52 points of the window work as its title bar: drag to move it,
+/// double-click to zoom (or minimize, if that is your Mac's setting).
+/// The page only shows text there, never buttons.
+final class TitleBarStrip: NSView {
+    override var mouseDownCanMoveWindow: Bool { return true }
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            let action = UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize"
+            if action == "Minimize" {
+                window?.performMiniaturize(nil)
+            } else if action != "None" {
+                window?.performZoom(nil)
+            }
+        } else {
+            window?.performDrag(with: event)
+        }
+    }
+}
+
 /// The answer the page gets when something goes wrong before the script runs.
 func failureAnswer(_ text: String) -> String {
     let obj: [String: Any] = ["ok": false, "error": text, "notes": [String]()]
     if let d = try? JSONSerialization.data(withJSONObject: obj, options: []), let s = String(data: d, encoding: .utf8) {
         return s
     }
-    return "{\"ok\":false,\"error\":\"SafeSweep could not start.\",\"notes\":[]}"
+    return "{\"ok\":false,\"error\":\"SweeperA could not start.\",\"notes\":[]}"
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
@@ -73,24 +92,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard let res = Bundle.main.resourceURL else { return fatalProblem() }
         uiFolder = res.appendingPathComponent("ui", isDirectory: true)
         let page = uiFolder.appendingPathComponent("app.html")
-        enginePath = res.appendingPathComponent("safesweep").path
+        enginePath = res.appendingPathComponent("sweepera").path
         guard FileManager.default.fileExists(atPath: page.path),
               FileManager.default.fileExists(atPath: enginePath) else { return fatalProblem() }
 
-        let start = colorFromHex("#232c4a") ?? NSColor.windowBackgroundColor
+        // Apple-style window: the page fills it, under a see-through title bar.
+        // Light or dark follows your Mac's setting (System Settings > Appearance).
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 680),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "SafeSweep"
+        window.title = "SweeperA"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.appearance = NSAppearance(named: .darkAqua)
-        window.backgroundColor = start
+        window.toolbar = NSToolbar(identifier: "SweeperAToolbar")   // empty: it only gives the taller Mac title bar
+        window.toolbarStyle = .unified
+        window.titlebarSeparatorStyle = .none
+        let light = colorFromHex("#f5f5f7") ?? NSColor.windowBackgroundColor
+        let dark = colorFromHex("#1e1e20") ?? NSColor.windowBackgroundColor
+        window.backgroundColor = NSColor(name: nil) { look in
+            return look.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+        }
         window.contentMinSize = NSSize(width: 900, height: 600)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
-        window.setFrameAutosaveName("SafeSweepMainWindow")
+        window.setFrameAutosaveName("SweeperAMainWindow")
 
         let config = WKWebViewConfiguration()
         let content = WKUserContentController()
@@ -106,7 +132,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if webView.responds(to: NSSelectorFromString("setDrawsBackground:")) {
             webView.setValue(false, forKey: "drawsBackground")   // no white flash while the page loads
         }
-        window.contentView = webView
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 1040, height: 680))
+        webView.frame = box.bounds
+        webView.autoresizingMask = [.width, .height]
+        box.addSubview(webView)
+        let strip = TitleBarStrip(frame: NSRect(x: 0, y: box.bounds.height - 52, width: box.bounds.width, height: 52))
+        strip.autoresizingMask = [.width, .minYMargin]
+        box.addSubview(strip)   // on top of the page
+        window.contentView = box
         webView.loadFileURL(page, allowingReadAccessTo: uiFolder)
 
         window.makeKeyAndOrderFront(nil)
@@ -115,8 +148,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func fatalProblem() {
         let a = NSAlert()
-        a.messageText = "SafeSweep is incomplete"
-        a.informativeText = "Some of its files are missing from the app. Please download SafeSweep again. Nothing was changed."
+        a.messageText = "SweeperA is incomplete"
+        a.informativeText = "Some of its files are missing from the app. Please download SweeperA again. Nothing was changed."
         a.addButton(withTitle: "Quit")
         a.runModal()
         NSApp.terminate(nil)
@@ -131,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func okToStopWhileBusy() -> Bool {
         if busyJobs == 0 || quitConfirmed { return true }
         let a = NSAlert()
-        a.messageText = "SafeSweep is still working"
+        a.messageText = "SweeperA is still working"
         a.informativeText = "It is moving items right now. Please wait until it shows the result.\n\nIf you quit anyway, the move should still finish in the background, but you won't see the result here. Anything that was moved shows in the Undo tab next time."
         a.addButton(withTitle: "Wait")
         a.addButton(withTitle: "Quit Anyway")
@@ -154,15 +187,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         let appItem = NSMenuItem()
         main.addItem(appItem)
-        let appMenu = NSMenu(title: "SafeSweep")
-        appMenu.addItem(withTitle: "About SafeSweep", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let appMenu = NSMenu(title: "SweeperA")
+        let about = appMenu.addItem(withTitle: "About SweeperA", action: #selector(showAbout(_:)), keyEquivalent: "")
+        about.target = self
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Hide SafeSweep", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide SweeperA", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let others = appMenu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         others.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Quit SafeSweep", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit SweeperA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem()
@@ -187,9 +221,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         NSApp.windowsMenu = winMenu
     }
 
+    /// The About window: icon, name, version, and "Designed by Adithya.G".
+    @objc func showAbout(_ sender: Any?) {
+        let centred = NSMutableParagraphStyle()
+        centred.alignment = .center
+        let credits = NSAttributedString(string: "A safe Mac cleaner: it shows you first, moves to the Trash, and can undo.\n\nDesigned by Adithya.G",
+                                         attributes: [.font: NSFont.systemFont(ofSize: 11),
+                                                      .foregroundColor: NSColor.secondaryLabelColor,
+                                                      .paragraphStyle: centred])
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "SweeperA", .credits: credits])
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
     // MARK: The page stays inside the app
 
-    /// True for the files of SafeSweep's own window (inside the app's "ui" folder).
+    /// True for the files of SweeperA's own window (inside the app's "ui" folder).
     func isOurPage(_ url: URL?) -> Bool {
         guard let url = url, url.isFileURL, let ui = uiFolder else { return false }
         let folder = ui.resolvingSymlinksInPath().path
@@ -207,6 +253,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         decisionHandler(.cancel)
     }
 
+    /// Only for automatic screenshots of the app:
+    ///   open SweeperA.app --args -SweeperAStartTab status
+    /// opens that tab. Every tab only looks until you click something.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let tabs: Set<String> = ["clean", "apps", "optimize", "analyze", "status", "undo"]
+        if let tab = UserDefaults.standard.string(forKey: "SweeperAStartTab"), tabs.contains(tab) {
+            webView.evaluateJavaScript("showTab('\(tab)')", completionHandler: nil)
+        }
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         webView.reload()   // if the page's helper process crashes, show the page again
     }
@@ -219,12 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // Only our own page (a file inside the app) may ask for anything.
         guard message.frameInfo.isMainFrame, isOurPage(webView.url),
               let body = message.body as? [String: Any] else {
-            return replyHandler(nil, "SafeSweep refused this request.")
-        }
-
-        if let hex = body["tint"] as? String {
-            if let c = colorFromHex(hex) { window.backgroundColor = c }
-            return replyHandler(nil, nil)
+            return replyHandler(nil, "SweeperA refused this request.")
         }
 
         if let path = body["icon"] as? String {
@@ -235,18 +286,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
               let args = list as? [String],
               args.allSatisfy({ $0.utf8.count <= 4096 && !$0.contains("\u{0}") }),
               allowedRequests.contains(args[0]) else {
-            return replyHandler(nil, "SafeSweep refused this request.")
+            return replyHandler(nil, "SweeperA refused this request.")
         }
         runEngine(args, replyHandler: replyHandler)
     }
 
-    /// Runs:  /bin/bash <app>/Contents/Resources/safesweep api <args...>
+    /// Runs:  /bin/bash <app>/Contents/Resources/sweepera api <args...>
     /// The script prints exactly one line of JSON; the page reads it.
     func runEngine(_ args: [String], replyHandler: @escaping (Any?, String?) -> Void) {
         let fm = FileManager.default
         let id = UUID().uuidString
-        let outURL = fm.temporaryDirectory.appendingPathComponent("safesweep-app-\(id).out")
-        let errURL = fm.temporaryDirectory.appendingPathComponent("safesweep-app-\(id).err")
+        let outURL = fm.temporaryDirectory.appendingPathComponent("sweepera-app-\(id).out")
+        let errURL = fm.temporaryDirectory.appendingPathComponent("sweepera-app-\(id).err")
         let cleanup: () -> Void = {
             _ = try? fm.removeItem(at: outURL)   // only these two small files, made just above
             _ = try? fm.removeItem(at: errURL)
@@ -256,7 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
               let outHandle = try? FileHandle(forWritingTo: outURL),
               let errHandle = try? FileHandle(forWritingTo: errURL) else {
             cleanup()
-            let answer: [String: Any] = ["code": 1, "out": failureAnswer("SafeSweep could not make its small work files. Nothing was changed."), "err": ""]
+            let answer: [String: Any] = ["code": 1, "out": failureAnswer("SweeperA could not make its small work files. Nothing was changed."), "err": ""]
             return replyHandler(answer, nil)
         }
 
@@ -295,7 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             try? outHandle.close()
             try? errHandle.close()
             cleanup()
-            let answer: [String: Any] = ["code": 127, "out": failureAnswer("SafeSweep could not start its engine. Nothing was changed."), "err": "\(error)"]
+            let answer: [String: Any] = ["code": 127, "out": failureAnswer("SweeperA could not start its engine. Nothing was changed."), "err": "\(error)"]
             replyHandler(answer, nil)
         }
     }

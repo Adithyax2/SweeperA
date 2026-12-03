@@ -1,45 +1,46 @@
-SafeSweep {{VERSION}}  -  a careful cleaner for your Mac
+SweeperA {{VERSION}}  -  a careful cleaner for your Mac
+Designed by Adithya.G
 
 INSTALL
-1. Drag SafeSweep onto the Applications folder in this window.
-2. Open your Applications folder and double-click SafeSweep.
+1. Drag SweeperA onto the Applications folder in this window.
+2. Open your Applications folder and double-click SweeperA.
 
 THE FIRST TIME YOU OPEN IT
-macOS may say it "could not verify" SafeSweep, or that SafeSweep "can't be
-opened". That happens because SafeSweep is not registered in Apple's paid
+macOS may say it "could not verify" SweeperA, or that SweeperA "can't be
+opened". That happens because SweeperA is not registered in Apple's paid
 developer program. To open it anyway (you only do this once):
   1. Click Done (or OK) in that message.
   2. Open System Settings > Privacy & Security.
-  3. Scroll down to "SafeSweep was blocked..." and click Open Anyway.
+  3. Scroll down to "SweeperA was blocked..." and click Open Anyway.
   4. Confirm with your password or Touch ID, then click Open.
-On macOS 14 (Sonoma) or older you can instead right-click SafeSweep in
+On macOS 14 (Sonoma) or older you can instead right-click SweeperA in
 Applications, choose Open, then click Open again.
 
-macOS may also ask "SafeSweep wants access to control Finder". Click OK.
-SafeSweep uses Finder to move items to the Trash.
+macOS may also ask "SweeperA wants access to control Finder". Click OK.
+SweeperA uses Finder to move items to the Trash.
 
-To find everything, SafeSweep may need Full Disk Access. If it does, the
+To find everything, SweeperA may need Full Disk Access. If it does, the
 Clean tab shows a "Give it Full Disk Access" link that opens the right
-settings page. Turn SafeSweep on there, then quit and reopen SafeSweep.
+settings page. Turn SweeperA on there, then quit and reopen SweeperA.
 You can also skip this.
 
-HOW SAFESWEEP KEEPS YOUR FILES SAFE
-- Preview mode is ON at the start: SafeSweep only shows what it would do.
-  Turn it off with the yellow "Preview mode" button at the top right of
-  the window when you are ready.
+HOW SWEEPERA KEEPS YOUR FILES SAFE
+- Preview mode is ON at the start: SweeperA only shows what it would do.
+  Turn it off with the "Preview mode" switch at the bottom of the
+  sidebar when you are ready.
 - It always shows the list and how much space it frees, and asks before
   anything moves. Untick anything you want to keep.
-- Everything goes to the Trash, into one "SafeSweep <date>" folder per run.
+- Everything goes to the Trash, into one "SweeperA <date>" folder per run.
   Undo puts a run back where it was.
-- Only "Empty SafeSweep's Trash folders" (in the Undo tab) frees the space
-  for good, and it asks first. It only empties SafeSweep's own folders in
+- Only "Empty SweeperA's Trash folders" (in the Undo tab) frees the space
+  for good, and it asks first. It only empties SweeperA's own folders in
   the Trash.
 - As with any cleaner, keep a Time Machine backup.
 
 USING IT FROM TERMINAL (optional)
-  /Applications/SafeSweep.app/Contents/Resources/safesweep help
+  /Applications/SweeperA.app/Contents/Resources/sweepera help
 
-REMOVE SAFESWEEP
-Drag SafeSweep from Applications to the Trash. To also remove its settings
+REMOVE SWEEPERA
+Drag SweeperA from Applications to the Trash. To also remove its settings
 and logs, type this in Terminal (turn preview mode off first):
-  /Applications/SafeSweep.app/Contents/Resources/safesweep remove
+  /Applications/SweeperA.app/Contents/Resources/sweepera remove

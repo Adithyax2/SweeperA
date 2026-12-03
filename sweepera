@@ -1,11 +1,11 @@
 #!/bin/bash
 # =============================================================================
-#  SafeSweep - a careful cleaner for your Mac
+#  SweeperA - a careful cleaner for your Mac
 #
 #  * It always shows you what it will remove, and how much space that frees.
 #  * It always asks before it moves anything.
 #  * It moves things to the Trash instead of deleting them, so you can get
-#    them back (open the Trash, or run "safesweep undo").
+#    them back (open the Trash, or run "sweepera undo").
 #
 #  Runs on the bash that comes with every Mac (bash 3.2). Nothing to install.
 #  The list of features follows Mole (https://github.com/tw93/Mole).
@@ -13,8 +13,8 @@
 # =============================================================================
 
 SS_VERSION="1.0.0"
-SS_APP="SafeSweep"
-SS_CMD="safesweep"
+SS_APP="SweeperA"
+SS_CMD="sweepera"
 
 TAB=$(printf '\t')
 NL=$(printf '\nx'); NL=${NL%x}
@@ -24,20 +24,20 @@ set -f                 # no surprise wildcard expansion; globbing is done on pur
 # -----------------------------------------------------------------------------
 # Test mode (sandbox). tests/run-tests.sh sets these so the whole app can be
 # exercised on fake files. In test mode every "system" folder lives inside the
-# sandbox, and SafeSweep refuses to touch anything outside the sandbox.
+# sandbox, and SweeperA refuses to touch anything outside the sandbox.
 # -----------------------------------------------------------------------------
 SS_TEST=0
 SYS=""
-if [ "${SAFESWEEP_TEST:-0}" = "1" ]; then
+if [ "${SWEEPERA_TEST:-0}" = "1" ]; then
     SS_TEST=1
-    case "${SAFESWEEP_TEST_ROOT:-}" in
-        "" | "/") echo "SafeSweep test mode needs SAFESWEEP_TEST_ROOT." >&2; exit 2 ;;
+    case "${SWEEPERA_TEST_ROOT:-}" in
+        "" | "/") echo "SweeperA test mode needs SWEEPERA_TEST_ROOT." >&2; exit 2 ;;
     esac
     case "$HOME/" in
-        "$SAFESWEEP_TEST_ROOT"/*) ;;
-        *) echo "SafeSweep test mode: HOME must be inside SAFESWEEP_TEST_ROOT." >&2; exit 2 ;;
+        "$SWEEPERA_TEST_ROOT"/*) ;;
+        *) echo "SweeperA test mode: HOME must be inside SWEEPERA_TEST_ROOT." >&2; exit 2 ;;
     esac
-    SYS="$SAFESWEEP_TEST_ROOT/sys"
+    SYS="$SWEEPERA_TEST_ROOT/sys"
     OSA="osascript"            # a stub from the test kit
     PLB="PlistBuddy"           # a stub from the test kit
 else
@@ -46,34 +46,34 @@ else
 fi
 
 case "${HOME:-}" in
-    "" | "/") echo "SafeSweep: HOME is not set, stopping to be safe." >&2; exit 2 ;;
+    "" | "/") echo "SweeperA: HOME is not set, stopping to be safe." >&2; exit 2 ;;
 esac
 
 TRASH_DIR="$HOME/.Trash"
-SS_SUPPORT="$HOME/Library/Application Support/SafeSweep"
+SS_SUPPORT="$HOME/Library/Application Support/SweeperA"
 SS_RUNS="$SS_SUPPORT/runs"
 SS_PROTECT_FILE="$SS_SUPPORT/protected.txt"
 SS_SETTINGS="$SS_SUPPORT/settings.txt"
 SS_PURGE_PATHS="$SS_SUPPORT/purge-paths.txt"
-SS_LOGDIR="$HOME/Library/Logs/SafeSweep"
+SS_LOGDIR="$HOME/Library/Logs/SweeperA"
 SS_HISTORY="$SS_LOGDIR/history.log"
 SS_DEBUGLOG="$SS_LOGDIR/debug.log"
 
 DRY_RUN=0
 DEBUG=0
 GUI=0
-API=0                  # 1 = "safesweep api ...": the app window asks, SafeSweep answers in JSON
+API=0                  # 1 = "sweepera api ...": the app window asks, SweeperA answers in JSON
 API_NOTES=""
 MY_UID=$(id -u)
 
-SS_TMP=$(mktemp -d "${TMPDIR:-/tmp}/safesweep.XXXXXX") || { echo "SafeSweep: cannot make a temp folder." >&2; exit 1; }
+SS_TMP=$(mktemp -d "${TMPDIR:-/tmp}/sweepera.XXXXXX") || { echo "SweeperA: cannot make a temp folder." >&2; exit 1; }
 ss_cleanup_tmp() {
     if [ "$API" = "1" ] && [ "${API_PRINTED:-0}" != "1" ]; then   # the app always gets an answer
-        printf '{"ok":false,"error":"SafeSweep stopped early. Nothing else was changed.","notes":[]}
+        printf '{"ok":false,"error":"SweeperA stopped early. Nothing else was changed.","notes":[]}
 ' >&3 2> /dev/null
     fi
     case "$SS_TMP" in
-        */safesweep.*) rm -rf "$SS_TMP" 2> /dev/null ;;   # only our own temp folder
+        */sweepera.*) rm -rf "$SS_TMP" 2> /dev/null ;;   # only our own temp folder
     esac
 }
 trap ss_cleanup_tmp EXIT
@@ -206,7 +206,7 @@ setting_set() {   # key value
 }
 
 # -----------------------------------------------------------------------------
-# Safety: things SafeSweep must never move, whatever any rule says.
+# Safety: things SweeperA must never move, whatever any rule says.
 # -----------------------------------------------------------------------------
 is_forbidden() {
     local p="$1" h="$HOME"
@@ -216,7 +216,7 @@ is_forbidden() {
         */./* | */../* | */. | */..) return 0 ;;            # tricky paths
     esac
     if [ "$SS_TEST" = "1" ]; then
-        case "$p" in "$SAFESWEEP_TEST_ROOT"/*) ;; *) return 0 ;; esac
+        case "$p" in "$SWEEPERA_TEST_ROOT"/*) ;; *) return 0 ;; esac
     fi
     case "$p" in
         # whole important folders (their contents may be fine, the folder itself never)
@@ -236,8 +236,8 @@ is_forbidden() {
             "$h/Library/Keychains" | "$h/Library/Keychains/"* | "$h/.ssh" | "$h/.ssh/"* | "$h/.gnupg" | "$h/.gnupg/"* | \
             "$h/Library/Mail/"* | "$h/Library/Messages/Attachments"* | "$h/Library/Messages/chat.db"* | \
             "$h/Library/Photos" | "$h/Library/Photos/"* | "$h/Library/Application Support/MobileSync"* | \
-            "$h/Library/Application Support/SafeSweep" | "$h/Library/Application Support/SafeSweep/"* | \
-            "$h/Library/Logs/SafeSweep" | "$h/Library/Logs/SafeSweep/"* | \
+            "$h/Library/Application Support/SweeperA" | "$h/Library/Application Support/SweeperA/"* | \
+            "$h/Library/Logs/SweeperA" | "$h/Library/Logs/SweeperA/"* | \
             "$h/Library/Application Support/com.apple.TCC"* | "$h/Library/Accounts"* | \
             "$h/Library/Cookies/Cookies.binarycookies" | "$h/.Trash/"*)
             return 0 ;;
@@ -261,7 +261,7 @@ protect_load() {
     PROTECT_LIST=""
     if [ -f "$SS_PROTECT_FILE" ]; then
         if [ ! -r "$SS_PROTECT_FILE" ]; then
-            say_err "Your protected list ($SS_PROTECT_FILE) can't be read, so SafeSweep stops here to be safe."
+            say_err "Your protected list ($SS_PROTECT_FILE) can't be read, so SweeperA stops here to be safe."
             exit 1
         fi
         local line
@@ -323,7 +323,7 @@ ui_notify() {   # message (short, does not wait)
     if [ "$GUI" = "1" ]; then
         osa - "$1" > /dev/null 2>&1 << 'APPLESCRIPT'
 on run argv
-    display notification (item 1 of argv) with title "SafeSweep"
+    display notification (item 1 of argv) with title "SweeperA"
 end run
 APPLESCRIPT
     else
@@ -485,13 +485,13 @@ end run
 APPLESCRIPT
         return
     fi
-    say "SafeSweep needs your Mac password for this part (it is asked for by macOS, SafeSweep never sees it)."
+    say "SweeperA needs your Mac password for this part (it is asked for by macOS, SweeperA never sees it)."
     /usr/bin/sudo /bin/bash "$script"
 }
 
 # -----------------------------------------------------------------------------
 # The Trash. Every run gets ONE folder in the Trash, named like
-#   "SafeSweep 2026-12-02 19.04.05"
+#   "SweeperA 2026-12-02 19.04.05"
 # Inside it, things keep their place: Home/Library/Caches/..., Computer/Library/...
 # A list of what moved where is kept, so "undo" can put everything back.
 # -----------------------------------------------------------------------------
@@ -500,7 +500,7 @@ RUN_MOVED=0; RUN_MOVED_KB=0; RUN_FAILED=0; RUN_ADMIN_FILE=""
 
 trash_begin() {   # command-name
     RUN_CMD="$1"
-    RUN_NAME="SafeSweep $(date '+%Y-%m-%d %H.%M.%S')"
+    RUN_NAME="SweeperA $(date '+%Y-%m-%d %H.%M.%S')"
     RUN_DIR="$TRASH_DIR/$RUN_NAME"
     local n=1
     while [ -e "$RUN_DIR" ] || [ -L "$RUN_DIR" ]; do
@@ -568,7 +568,7 @@ trash_move() {   # path size-kb [admin]
     if [ ! -e "$p" ] && [ ! -L "$p" ]; then
         debug "already gone: $p"; return 2
     fi
-    if is_forbidden "$p"; then trash_failed "$p" "SafeSweep never moves this"; return 3; fi
+    if is_forbidden "$p"; then trash_failed "$p" "SweeperA never moves this"; return 3; fi
     if is_protected "$p"; then trash_failed "$p" "on your protected list"; return 3; fi
     if [ "$mode" = "admin" ]; then
         printf '%s\t%s\n' "$kb" "$p" >> "$RUN_ADMIN_FILE"
@@ -625,7 +625,7 @@ trash_admin_flush() {
     : > "$results"
     {
         echo "#!/bin/bash"
-        echo "# Written by SafeSweep: moves these items into your Trash (nothing is deleted)."
+        echo "# Written by SweeperA: moves these items into your Trash (nothing is deleted)."
         while IFS="$TAB" read -r kb p; do
             dest=$(trash_dest_for "$p")
             printf 'if [ ! -e %s ] && /bin/mkdir -p %s && /bin/mv %s %s; then echo %s >> %s; fi\n' \
@@ -733,7 +733,7 @@ write_full_list() {   # out-file heading
     local out="$1"
     {
         printf '%s\n' "$2"
-        printf '%s\n\n' "(Generated by SafeSweep $SS_VERSION on $(date '+%Y-%m-%d %H:%M'))"
+        printf '%s\n\n' "(Generated by SweeperA $SS_VERSION on $(date '+%Y-%m-%d %H:%M'))"
         cand_selected_rows | awk -F'\t' -v home="$HOME" '
             function hum(k,  b) { b = k * 1024
                 if (b >= 1e9) return sprintf("%.1f GB", b / 1e9)
@@ -846,7 +846,7 @@ review_and_trash() {   # command-name title what-it-is
     fi
     listfile="$SS_LOGDIR/last-preview.txt"
     mkdir -p "$SS_LOGDIR" 2> /dev/null
-    write_full_list "$listfile" "SafeSweep: what \"$cmd\" would move to the Trash ($items items, $(human_kb "$kb"))"
+    write_full_list "$listfile" "SweeperA: what \"$cmd\" would move to the Trash ($items items, $(human_kb "$kb"))"
     if [ "$DRY_RUN" = "1" ] && [ "$API" = "1" ]; then
         api_done "\"preview\":true,\"items\":$items,\"kb\":$kb,\"list\":$(jstr "$(pretty_path "$listfile")")"
         return 0
@@ -854,7 +854,7 @@ review_and_trash() {   # command-name title what-it-is
     if [ "$DRY_RUN" = "1" ]; then
         msg="PREVIEW ONLY: nothing was moved.
 
-SafeSweep would move $items item(s), $(human_kb "$kb"), to the Trash.
+SweeperA would move $items item(s), $(human_kb "$kb"), to the Trash.
 That frees about $(human_kb "$kb") once you empty the Trash.
 
 The full list is saved in: $(pretty_path "$listfile")"
@@ -1028,7 +1028,7 @@ plist_value() {   # plist key
 app_is_protected() {   # bundle-id path
     case "$1" in
         com.apple.Safari | com.apple.finder | com.apple.systempreferences | com.apple.AppStore) return 0 ;;
-        com.safesweep.app) return 0 ;;
+        com.sweepera.app) return 0 ;;
     esac
     case "$2" in
         "$SYS/System/"* | "$SYS/Applications/Utilities/"*) return 0 ;;
@@ -1117,7 +1117,7 @@ cmd_uninstall() {
             --list) list_only=1 ;;
             --dry-run | -n) DRY_RUN=1 ;;
             --debug) DEBUG=1 ;;
-            --permanent) say_warn "SafeSweep always uses the Trash, so --permanent is not offered." ;;
+            --permanent) say_warn "SweeperA always uses the Trash, so --permanent is not offered." ;;
             -h | --help) help_uninstall; return 0 ;;
             -*) say_err "Unknown option: $1"; return 2 ;;
             *) names+=("$1") ;;
@@ -1146,7 +1146,7 @@ cmd_uninstall() {
     else
         local items=() nm id p kb nums
         while IFS="$TAB" read -r nm id p kb; do items+=("0|$nm   ($(human_kb "$kb"))"); done < "$APPS_LIST"
-        if [ "${#items[@]}" -eq 0 ]; then ui_info "Uninstall" "No apps found that SafeSweep can remove."; return 0; fi
+        if [ "${#items[@]}" -eq 0 ]; then ui_info "Uninstall" "No apps found that SweeperA can remove."; return 0; fi
         nums=$(ui_choose_many "Uninstall apps" "Tick the app(s) to remove. Next you will see every file that goes with them." "Next..." "${items[@]}") || return 1
         for a in $nums; do sed -n "${a}p" "$APPS_LIST" | cut -f3 >> "$chosen"; done
     fi
@@ -1295,7 +1295,7 @@ cmd_purge() {
             --dry-run | -n) DRY_RUN=1 ;;
             --debug) DEBUG=1 ;;
             --paths) purge_paths_menu; return ;;
-            --yes | -y) say_warn "SafeSweep always asks first, so --yes is not offered." ;;
+            --yes | -y) say_warn "SweeperA always asks first, so --yes is not offered." ;;
             -h | --help) help_purge; return 0 ;;
             *) say_err "Unknown option: $1"; return 2 ;;
         esac
@@ -1347,10 +1347,10 @@ purge_paths_menu() {
     while :; do
         mkdir -p "$SS_SUPPORT"
         if [ -s "$SS_PURGE_PATHS" ]; then
-            ui_info "Project folders" "SafeSweep looks for build folders only in:
+            ui_info "Project folders" "SweeperA looks for build folders only in:
 $(purge_roots)"
         else
-            ui_info "Project folders" "SafeSweep looks in these usual places (none set by you yet):
+            ui_info "Project folders" "SweeperA looks in these usual places (none set by you yet):
 $(purge_default_roots | tr '\n' ' ')"
         fi
         choice=$(ui_choose_one "Project folders" "What do you want to do?" "Choose" \
@@ -1398,7 +1398,7 @@ analyze_trash_one() {   # path
     local p="$1" warn=""
     cand_reset
     if ! cand_add "Analyze" "$(basename "$p")" "$p" 1; then
-        ui_info "Analyze" "SafeSweep won't move this one:
+        ui_info "Analyze" "SweeperA won't move this one:
 $(pretty_path "$p")
 (It is an important system or personal folder, it's on your protected list, or it's empty.)"
         return 1
@@ -1648,10 +1648,10 @@ cmd_status() {
 #  HISTORY, UNDO, EMPTY TRASH
 # =============================================================================
 cmd_history() {
-    if [ ! -s "$SS_HISTORY" ]; then ui_info "History" "SafeSweep hasn't moved anything yet."; return 0; fi
+    if [ ! -s "$SS_HISTORY" ]; then ui_info "History" "SweeperA hasn't moved anything yet."; return 0; fi
     local out="$SS_TMP/history.txt"
     {
-        echo "SafeSweep history (newest last). Each line: when, what, how many, size, Trash folder."
+        echo "SweeperA history (newest last). Each line: when, what, how many, size, Trash folder."
         echo
         awk -F'\t' '{ printf "%s  %-10s %-12s %-9s  %s\n", $1, $2, $3, $4, $5 }' "$SS_HISTORY" | tail -n 60
         echo
@@ -1710,9 +1710,9 @@ undo_run() {   # manifest
             *) continue ;;
         esac
         case "$dest" in
-            "$TRASH_DIR/SafeSweep "*) ;;
-            */.Trashes/"$MY_UID"/"SafeSweep "*)
-                printf '%s\n' "${dest%%/SafeSweep *}/$(basename "$rundir")" >> "$SS_TMP/undo-voldirs.txt" ;;
+            "$TRASH_DIR/SweeperA "*) ;;
+            */.Trashes/"$MY_UID"/"SweeperA "*)
+                printf '%s\n' "${dest%%/SweeperA *}/$(basename "$rundir")" >> "$SS_TMP/undo-voldirs.txt" ;;
             *) continue ;;
         esac
         case "$src" in /*) ;; *) continue ;; esac
@@ -1755,14 +1755,14 @@ cmd_empty_trash() {
     while IFS= read -r r; do
         [ -n "$r" ] || continue
         d=$(head -n 1 "$r" | cut -f3)
-        case "$d" in "$TRASH_DIR/SafeSweep "*) [ -d "$d" ] && echo "$d" >> "$dirs" ;; esac
+        case "$d" in "$TRASH_DIR/SweeperA "*) [ -d "$d" ] && echo "$d" >> "$dirs" ;; esac
     done << EOF_RUNS
 $(undo_runs)
 EOF_RUNS
-    ss_glob "$TRASH_DIR/SafeSweep *" >> "$dirs" 2> /dev/null
+    ss_glob "$TRASH_DIR/SweeperA *" >> "$dirs" 2> /dev/null
     LC_ALL=C sort -u -o "$dirs" "$dirs"
     while IFS= read -r d; do kb=$((kb + $(size_kb "$d"))); done < "$dirs"
-    # Only SafeSweep's own folders in your Trash. Everything else in the Trash is left alone
+    # Only SweeperA's own folders in your Trash. Everything else in the Trash is left alone
     # (Finder's own "Empty Trash" is there for that).
     local nd shown="" i=0 msg
     nd=$(awk 'END { print NR + 0 }' "$dirs")
@@ -1771,7 +1771,7 @@ EOF_RUNS
         return 0
     fi
     if [ "$nd" -eq 0 ]; then
-        ui_info "Empty Trash" "There are no SafeSweep folders in the Trash, so there is nothing to empty.
+        ui_info "Empty Trash" "There are no SweeperA folders in the Trash, so there is nothing to empty.
 (To empty everything else in your Trash, use Finder: Finder menu > Empty Trash.)"
         return 0
     fi
@@ -1782,7 +1782,7 @@ EOF_RUNS
     done < "$dirs"
     [ "$i" -gt 10 ] && shown="$shown
   ...and $((i - 10)) more"
-    msg="These $nd SafeSweep folder(s) in the Trash hold about $(human_kb "$kb"):$shown
+    msg="These $nd SweeperA folder(s) in the Trash hold about $(human_kb "$kb"):$shown
 
 Deleting them frees that space for real. This can NOT be undone.
 Anything else in your Trash is not touched."
@@ -1799,9 +1799,9 @@ $msg"
     printf '#!/bin/bash\n' > "$script"
     while IFS= read -r d; do
         [ "$(dirname "$d")" = "$TRASH_DIR" ] || continue
-        case "$(basename "$d")" in "SafeSweep "*) ;; *) continue ;; esac
-        if [ "$SS_TEST" = "1" ]; then case "$d" in "$SAFESWEEP_TEST_ROOT"/*) ;; *) continue ;; esac; fi
-        rm -rf "$d" 2> /dev/null   # only SafeSweep's own folders inside the Trash, after you said yes
+        case "$(basename "$d")" in "SweeperA "*) ;; *) continue ;; esac
+        if [ "$SS_TEST" = "1" ]; then case "$d" in "$SWEEPERA_TEST_ROOT"/*) ;; *) continue ;; esac; fi
+        rm -rf "$d" 2> /dev/null   # only SweeperA's own folders inside the Trash, after you said yes
         [ -e "$d" ] && printf '/bin/rm -rf %s\n' "$(shq "$d")" >> "$script"
     done < "$dirs"
     if [ "$(awk 'END { print NR }' "$script")" -gt 1 ]; then
@@ -1823,14 +1823,14 @@ EOF_RUNS
 }
 
 # =============================================================================
-#  PROTECTED LIST ("whitelist"): things SafeSweep must never touch
+#  PROTECTED LIST ("whitelist"): things SweeperA must never touch
 # =============================================================================
 protect_init() {
     [ -f "$SS_PROTECT_FILE" ] && return 0
     mkdir -p "$SS_SUPPORT" || return 1
     cat > "$SS_PROTECT_FILE" << 'EOF_PROTECT'
-# SafeSweep protected list.
-# One path per line. SafeSweep never moves these, or anything inside them.
+# SweeperA protected list.
+# One path per line. SweeperA never moves these, or anything inside them.
 # You can use ~ for your home folder and * as a wildcard. Lines starting with # are notes.
 #
 # Examples (remove the # in front to switch one on):
@@ -1845,7 +1845,7 @@ cmd_protect() {
     local c newp items=() line nums n
     while :; do
         n=$(grep -c -v -E '^[[:space:]]*(#|$)' "$SS_PROTECT_FILE" 2> /dev/null)
-        c=$(ui_choose_one "Protected list" "SafeSweep never touches the $n item(s) on this list." "Choose" \
+        c=$(ui_choose_one "Protected list" "SweeperA never touches the $n item(s) on this list." "Choose" \
             "Show the list" "Add a folder or file" "Remove something from the list" "Edit the list in TextEdit")
         case "$c" in
             1) ui_info "Protected list" "$(grep -v -E '^[[:space:]]*(#|$)' "$SS_PROTECT_FILE" || echo '(empty)')" ;;
@@ -1858,7 +1858,7 @@ cmd_protect() {
 $(grep -v -E '^[[:space:]]*(#|$)' "$SS_PROTECT_FILE")
 EOF_P
                 [ "${#items[@]}" -gt 0 ] && [ -n "${items[0]#0|}" ] || continue
-                nums=$(ui_choose_many "Remove from protected list" "Tick what SafeSweep may touch again:" "Remove" "${items[@]}") || continue
+                nums=$(ui_choose_many "Remove from protected list" "Tick what SweeperA may touch again:" "Remove" "${items[@]}") || continue
                 for n in $nums; do
                     line="${items[$((n - 1))]#0|}"
                     awk -v x="$line" '$0 != x' "$SS_PROTECT_FILE" > "$SS_TMP/pr.txt" && cat "$SS_TMP/pr.txt" > "$SS_PROTECT_FILE"
@@ -1904,15 +1904,15 @@ cmd_touchid() {
     if [ "$SS_TEST" != "1" ]; then
         local maj; maj=$(mac_major)
         if is_number "$maj" && [ "$maj" -lt 14 ]; then
-            ui_info "Touch ID" "This needs macOS 14 (Sonoma) or newer. On older macOS, the setting is lost at every update, so SafeSweep doesn't change it."
+            ui_info "Touch ID" "This needs macOS 14 (Sonoma) or newer. On older macOS, the setting is lost at every update, so SweeperA doesn't change it."
             return 1
         fi
     fi
     if [ "$action" = "enable" ]; then
         touchid_enabled && { ui_info "Touch ID" "Touch ID for sudo is already ON."; return 0; }
-        if [ "$DRY_RUN" = "1" ]; then ui_info "Touch ID (preview)" "PREVIEW ONLY. SafeSweep would add this line to $f:
+        if [ "$DRY_RUN" = "1" ]; then ui_info "Touch ID (preview)" "PREVIEW ONLY. SweeperA would add this line to $f:
 $TID_LINE"; return 0; fi
-        ui_confirm "Touch ID" "SafeSweep will add this one line to $f:
+        ui_confirm "Touch ID" "SweeperA will add this one line to $f:
 
 $TID_LINE
 
@@ -1921,7 +1921,7 @@ A backup copy is saved next to it first. macOS will ask for your password." "tur
         cat > "$script" << EOF_TID
 #!/bin/bash
 f=$(shq "$f")
-[ -f "\$f" ] && /bin/cp -p "\$f" "\$f.safesweep-backup-$(date +%Y%m%d-%H%M%S)"
+[ -f "\$f" ] && /bin/cp -p "\$f" "\$f.sweepera-backup-$(date +%Y%m%d-%H%M%S)"
 if [ -f "\$f" ] && grep -E -q '^#[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' "\$f"; then
     sed -E 's/^#[[:space:]]*(auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so)/\1/' "\$f" > "\$f.new" && /bin/mv "\$f.new" "\$f"
 else
@@ -1932,14 +1932,14 @@ fi
 EOF_TID
     else
         touchid_enabled || { ui_info "Touch ID" "Touch ID for sudo is already OFF."; return 0; }
-        if [ "$DRY_RUN" = "1" ]; then ui_info "Touch ID (preview)" "PREVIEW ONLY. SafeSweep would remove the pam_tid.so line from $f."; return 0; fi
-        ui_confirm "Touch ID" "SafeSweep will remove the Touch ID line from $f (a backup is saved first). macOS will ask for your password." "turn off Touch ID for sudo" || return 1
+        if [ "$DRY_RUN" = "1" ]; then ui_info "Touch ID (preview)" "PREVIEW ONLY. SweeperA would remove the pam_tid.so line from $f."; return 0; fi
+        ui_confirm "Touch ID" "SweeperA will remove the Touch ID line from $f (a backup is saved first). macOS will ask for your password." "turn off Touch ID for sudo" || return 1
         script="$SS_TMP/touchid.sh"
         cat > "$script" << EOF_TID
 #!/bin/bash
 f=$(shq "$f")
 [ -f "\$f" ] || exit 0
-/bin/cp -p "\$f" "\$f.safesweep-backup-$(date +%Y%m%d-%H%M%S)"
+/bin/cp -p "\$f" "\$f.sweepera-backup-$(date +%Y%m%d-%H%M%S)"
 grep -v -E '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' "\$f" > "\$f.new" && /bin/mv "\$f.new" "\$f"
 /usr/sbin/chown root:wheel "\$f" 2>/dev/null; /bin/chmod 444 "\$f" 2>/dev/null
 EOF_TID
@@ -1998,16 +1998,16 @@ cmd_slim() {
     nums=$(ui_choose_many "Slim apps (experimental)" "These apps carry Intel code your Mac doesn't need. Tick the ones to slim. Each app is copied, slimmed and checked; the original goes to the Trash. An app update brings the Intel code back." "Next..." "${items[@]}") || return 1
     [ -n "$nums" ] || return 0
     if [ "$DRY_RUN" = "1" ]; then
-        ui_info "Slim apps (preview)" "PREVIEW ONLY: SafeSweep would slim $(echo $nums | wc -w | tr -d ' ') app(s). Nothing was changed."
+        ui_info "Slim apps (preview)" "PREVIEW ONLY: SweeperA would slim $(echo $nums | wc -w | tr -d ' ') app(s). Nothing was changed."
         return 0
     fi
-    ui_confirm "Slim apps" "Slim $(echo $nums | wc -w | tr -d ' ') app(s)? For each app: SafeSweep makes a slim copy, checks it, and only then puts the original in the Trash." "slim them" || return 1
+    ui_confirm "Slim apps" "Slim $(echo $nums | wc -w | tr -d ' ') app(s)? For each app: SweeperA makes a slim copy, checks it, and only then puts the original in the Trash." "slim them" || return 1
     trash_begin "slim"
     local n app stage copy before afterkb ok=0 bad=""
     for n in $nums; do
         app=$(sed -n "${n}p" "$paths")
         [ -n "$app" ] || continue
-        stage=$(mktemp -d "$(dirname "$app")/.SafeSweep-slim.XXXXXX" 2> /dev/null) || { bad="$bad $(basename "$app") (no write access)"; continue; }
+        stage=$(mktemp -d "$(dirname "$app")/.SweeperA-slim.XXXXXX" 2> /dev/null) || { bad="$bad $(basename "$app") (no write access)"; continue; }
         copy="$stage/$(basename "$app")"
         before=$(size_kb "$app")
         if ditto --arch arm64 "$app" "$copy" 2> /dev/null &&
@@ -2027,7 +2027,7 @@ cmd_slim() {
         else
             bad="$bad $(basename "$app" .app) (the slim copy did not pass the checks; the app is unchanged)"
         fi
-        case "$stage" in */.SafeSweep-slim.*) rm -rf "$stage" 2> /dev/null ;; esac   # our own temporary copy only
+        case "$stage" in */.SweeperA-slim.*) rm -rf "$stage" 2> /dev/null ;; esac   # our own temporary copy only
     done
     trash_end
     ui_info "Slim apps" "Slimmed $ok app(s). The originals are in the Trash (folder \"$RUN_NAME\").${bad:+
@@ -2038,8 +2038,8 @@ Left unchanged:$bad}"
 # =============================================================================
 #  COMPLETION, UPDATE, REMOVE
 # =============================================================================
-SS_RC_BEGIN="# >>> SafeSweep >>>"
-SS_RC_END="# <<< SafeSweep <<<"
+SS_RC_BEGIN="# >>> SweeperA >>>"
+SS_RC_END="# <<< SweeperA <<<"
 
 cmd_completion() {
     local rc="$HOME/.zshrc" comp="$SS_SUPPORT/completion.zsh"
@@ -2048,32 +2048,32 @@ cmd_completion() {
         ui_info "Tab completion" "Tab completion is already set up in $(pretty_path "$rc")."; return 0
     fi
     if [ "$DRY_RUN" = "1" ]; then
-        ui_info "Tab completion (preview)" "PREVIEW ONLY: nothing was changed. SafeSweep would add 3 lines to $(pretty_path "$rc") (after saving a backup), so that pressing Tab after \"$SS_CMD \" lists the commands."
+        ui_info "Tab completion (preview)" "PREVIEW ONLY: nothing was changed. SweeperA would add 3 lines to $(pretty_path "$rc") (after saving a backup), so that pressing Tab after \"$SS_CMD \" lists the commands."
         return 0
     fi
-    ui_confirm "Tab completion" "SafeSweep will add 3 lines to $(pretty_path "$rc") (a backup is saved first), so that pressing Tab after \"$SS_CMD \" lists the commands." "set it up" || return 1
+    ui_confirm "Tab completion" "SweeperA will add 3 lines to $(pretty_path "$rc") (a backup is saved first), so that pressing Tab after \"$SS_CMD \" lists the commands." "set it up" || return 1
     mkdir -p "$SS_SUPPORT"
     cat > "$comp" << 'EOF_COMP'
-# SafeSweep tab completion (zsh and bash)
+# SweeperA tab completion (zsh and bash)
 _ss_cmds="clean uninstall optimize analyze status purge installer slim undo history empty-trash protect touchid completion update remove help version"
 if [ -n "$ZSH_VERSION" ]; then
     autoload -Uz compinit 2>/dev/null
     (( $+functions[compdef] )) || compinit -i 2>/dev/null
-    _safesweep() { compadd ${=_ss_cmds}; }
-    compdef _safesweep safesweep 2>/dev/null
+    _sweepera() { compadd ${=_ss_cmds}; }
+    compdef _sweepera sweepera 2>/dev/null
 elif [ -n "$BASH_VERSION" ]; then
-    complete -W "$_ss_cmds" safesweep
+    complete -W "$_ss_cmds" sweepera
 fi
 EOF_COMP
-    [ -f "$rc" ] && cp -p "$rc" "$rc.safesweep-backup-$(date +%Y%m%d-%H%M%S)"
+    [ -f "$rc" ] && cp -p "$rc" "$rc.sweepera-backup-$(date +%Y%m%d-%H%M%S)"
     printf '\n%s\n[ -f %s ] && . %s\n%s\n' "$SS_RC_BEGIN" "$(shq "$comp")" "$(shq "$comp")" "$SS_RC_END" >> "$rc"
     ui_info "Tab completion" "Done. Open a new Terminal window, type \"$SS_CMD \" and press Tab."
 }
 
 cmd_update() {
-    ui_info "Update" "You have SafeSweep $SS_VERSION.
+    ui_info "Update" "You have SweeperA $SS_VERSION.
 To update, download the new version, then:
-- If it came as a .dmg: open it and drag SafeSweep to Applications (choose Replace).
+- If it came as a .dmg: open it and drag SweeperA to Applications (choose Replace).
 - If it came as a folder: open the folder in Terminal and run:  bash install.sh
 Your protected list, settings and history are kept."
 }
@@ -2081,7 +2081,7 @@ Your protected list, settings and history are kept."
 remove_rc_block() {   # rc-file
     local rc="$1"
     grep -F -q "$SS_RC_BEGIN" "$rc" 2> /dev/null || return 0
-    cp -p "$rc" "$rc.safesweep-backup-$(date +%Y%m%d-%H%M%S)"
+    cp -p "$rc" "$rc.sweepera-backup-$(date +%Y%m%d-%H%M%S)"
     awk -v b="$SS_RC_BEGIN" -v e="$SS_RC_END" '$0 == b { skip = 1; next } $0 == e { skip = 0; next } !skip' "$rc" > "$SS_TMP/rc.new" &&
         cat "$SS_TMP/rc.new" > "$rc"
 }
@@ -2092,19 +2092,19 @@ cmd_remove() {
         "$SS_SUPPORT" "$SS_LOGDIR"; do
         [ -e "$p" ] && list+=("$p")
     done
-    if [ "${#list[@]}" -eq 0 ]; then ui_info "Remove SafeSweep" "SafeSweep is not installed in the usual places."; return 0; fi
+    if [ "${#list[@]}" -eq 0 ]; then ui_info "Remove SweeperA" "SweeperA is not installed in the usual places."; return 0; fi
     local shown=""
     for p in "${list[@]}"; do shown="$shown
   $(pretty_path "$p")"; done
     if [ "$DRY_RUN" = "1" ]; then
-        ui_info "Remove SafeSweep (preview)" "PREVIEW ONLY: nothing was moved. This would move SafeSweep itself to the Trash:$shown
+        ui_info "Remove SweeperA (preview)" "PREVIEW ONLY: nothing was moved. This would move SweeperA itself to the Trash:$shown
 and take its lines back out of ~/.zshrc / ~/.bash_profile.
 To really remove it, turn preview mode OFF in the menu first, or type in Terminal:  $SS_CMD remove"
         return 0
     fi
-    ui_confirm "Remove SafeSweep" "This moves SafeSweep itself to the Trash:$shown
-and removes its lines from ~/.zshrc / ~/.bash_profile (a backup is kept)." "remove SafeSweep" || return 1
-    # SafeSweep's own folders are on its never-touch list, so they are moved directly here.
+    ui_confirm "Remove SweeperA" "This moves SweeperA itself to the Trash:$shown
+and removes its lines from ~/.zshrc / ~/.bash_profile (a backup is kept)." "remove SweeperA" || return 1
+    # SweeperA's own folders are on its never-touch list, so they are moved directly here.
     local dest
     trash_begin "remove"
     for p in "${list[@]}"; do
@@ -2117,7 +2117,7 @@ and removes its lines from ~/.zshrc / ~/.bash_profile (a backup is kept)." "remo
     done
     remove_rc_block "$HOME/.zshrc"
     remove_rc_block "$HOME/.bash_profile"
-    ui_info "Remove SafeSweep" "SafeSweep was moved to the Trash (folder \"$RUN_NAME\"). Thanks for trying it!"
+    ui_info "Remove SweeperA" "SweeperA was moved to the Trash (folder \"$RUN_NAME\"). Thanks for trying it!"
 }
 
 # =============================================================================
@@ -2317,7 +2317,7 @@ opt_run() {   # id -> prints one result line; admin work goes into $OPT_ADMIN
 optimize_do() {   # "1 3 4"
     local n id
     OPT_ADMIN="$SS_TMP/optimize-admin.sh"
-    printf '#!/bin/bash\n# Written by SafeSweep (optimize tasks that need the administrator password)\n' > "$OPT_ADMIN"
+    printf '#!/bin/bash\n# Written by SweeperA (optimize tasks that need the administrator password)\n' > "$OPT_ADMIN"
     trash_begin "optimize"
     : > "$SS_TMP/opt-results.txt"
     for n in $1; do
@@ -2353,10 +2353,10 @@ cmd_optimize() {
     for n in $nums; do lines="$lines
  - ${OPT_ITEMS[$((n - 1))]#*|}"; done
     if [ "$DRY_RUN" = "1" ]; then
-        ui_info "Optimize (preview)" "PREVIEW ONLY: nothing was changed. SafeSweep would do:$lines"
+        ui_info "Optimize (preview)" "PREVIEW ONLY: nothing was changed. SweeperA would do:$lines"
         return 0
     fi
-    ui_confirm "Optimize" "SafeSweep will do these tasks now:$lines" "start" || return 1
+    ui_confirm "Optimize" "SweeperA will do these tasks now:$lines" "start" || return 1
     optimize_do "$nums"
     ui_info "Optimize: done" "$(cat "$SS_TMP/opt-results.txt")
 
@@ -2429,7 +2429,7 @@ clean_guard_running() {   # spec
     return 1
 }
 
-# Names SafeSweep's general cache sweeps never take (Apple, security, passwords,
+# Names SweeperA's general cache sweeps never take (Apple, security, passwords,
 # VPNs, AI models, browsers handled elsewhere ...). Case does not matter.
 clean_protected_name() {   # name
     local n
@@ -2441,7 +2441,7 @@ clean_protected_name() {   # name
             *karabiner* | com.docker.* | com.postmanlabs.* | com.konghq.* | com.openai.* | com.anthropic.* | claude* | \
             cursor* | com.todesktop.* | *ollama* | *llama.cpp* | com.nssurge.* | *clash* | *v2ray* | *shadowrocket* | \
             *quantumult* | com.sogou.* | *inputmethod* | *rime* | ms-playwright* | camoufox* | cypress* | org.r-project.r | \
-            tealdeer | cloudkit* | kitty | pypoetry | pnpm | buzz | safesweep* | com.safesweep.* | mobilesync | \
+            tealdeer | cloudkit* | kitty | pypoetry | pnpm | buzz | sweepera* | com.sweepera.* | mobilesync | \
             addressbook | callhistory* | knowledge | *loginwindow* | *.dock | dock | *systempreferences* | \
             *systemsettings* | *controlcenter* | *finder* | *safari*)
             return 0 ;;
@@ -2860,7 +2860,7 @@ clean_external() {   # /Volumes/Name
     offer_candidates "clean-external" "Clean $(basename "$v")" "Hidden Mac files on this drive. They go to this drive's own Trash."
 }
 
-# Tools that clean their own caches with a command (SafeSweep does not run these,
+# Tools that clean their own caches with a command (SweeperA does not run these,
 # because they delete for good instead of using the Trash).
 clean_tips() {
     local t="" c
@@ -2886,7 +2886,7 @@ cmd_clean() {
                 shift
                 [ -n "${1:-}" ] || { say_err "--external needs a drive, e.g. --external /Volumes/MyDrive"; return 2; }
                 external="$1" ;;
-            --yes | -y) say_warn "SafeSweep always asks first, so --yes is not offered." ;;
+            --yes | -y) say_warn "SweeperA always asks first, so --yes is not offered." ;;
             -h | --help) help_clean; return 0 ;;
             *) say_err "Unknown option: $1"; return 2 ;;
         esac
@@ -3575,19 +3575,19 @@ Commands:
   status        live view: CPU, memory, disk, battery
   purge         remove build folders in your coding projects
   installer     remove installer files (.dmg, .pkg, .zip ...)
-  history       what SafeSweep moved, and when
+  history       what SweeperA moved, and when
   undo          put things back where they were
   empty-trash   empty the Trash for real (this is what frees the space)
   protect       your "never touch" list
   touchid       use Touch ID for the password in Terminal
   slim          make apps smaller on Apple Silicon (experimental)
-  completion    press Tab to complete SafeSweep commands
-  update        how to update SafeSweep
-  remove        remove SafeSweep from this Mac
+  completion    press Tab to complete SweeperA commands
+  update        how to update SweeperA
+  remove        remove SweeperA from this Mac
 
 Options (work with every command):
   -n, --dry-run   preview only: show what would happen, change nothing
-  --debug         show extra details (also saved in ~/Library/Logs/SafeSweep)
+  --debug         show extra details (also saved in ~/Library/Logs/SweeperA)
   -h, --help      help for one command, e.g. "$SS_CMD clean --help"
   --version       version and Mac details
 
@@ -3609,12 +3609,12 @@ Browsers, Cloud & Office, Developer tools, Apps & utilities, Virtualization,
 Application Support, App leftovers, Apple Silicon updates, Device firmware.
 
 You see every group with its size, untick what you want to keep, and confirm.
-Everything goes to one folder in your Trash ("SafeSweep <date>").
+Everything goes to one folder in your Trash ("SweeperA <date>").
 Items of apps that are open are skipped. Items that need your password, and
 leftovers of deleted apps, start unticked.
 
   --dry-run      preview only, nothing is moved (full list saved to
-                 ~/Library/Logs/SafeSweep/last-preview.txt)
+                 ~/Library/Logs/SweeperA/last-preview.txt)
   --whitelist    edit your protected list (things never to touch)
   --external     clean hidden Mac files (.TemporaryItems, ._*, .DS_Store) on
                  an external drive; they go to that drive's own Trash
@@ -3634,7 +3634,7 @@ You see every file before anything moves. Everything goes to the Trash.
   --with-data    also tick personal data found by the app's name
   --dry-run      preview only
 Safari, Finder, System Settings, App Store, the apps in Utilities and macOS's own
-built-in apps, and SafeSweep itself are never offered. Apple apps you downloaded
+built-in apps, and SweeperA itself are never offered. Apple apps you downloaded
 (like iMovie, GarageBand or Final Cut Pro) can be removed. Quit an app first.
 EOF
 }
@@ -3722,7 +3722,7 @@ EOF
 }
 
 # =============================================================================
-#  APP MODE: "safesweep api <request> ..." is how the SafeSweep window talks
+#  APP MODE: "sweepera api <request> ..." is how the SweeperA window talks
 #  to this script. Every call prints exactly one line of JSON (on file 3: the
 #  real output). Everything else goes to the error stream.
 #  Safety: all the usual checks still run. Nothing moves or is deleted unless
@@ -3906,7 +3906,7 @@ api_apply() {   # kind group-ids (like 1,2,5)
     done
     [ -s "$SEL" ] || api_fail "Nothing is ticked, so nothing was changed."
     LC_ALL=C sort -u -n -o "$SEL" "$SEL"
-    review_and_trash "$cmd" "SafeSweep" || api_fail "Stopped. Nothing was changed."
+    review_and_trash "$cmd" "SweeperA" || api_fail "Stopped. Nothing was changed."
     [ "$DRY_RUN" = "1" ] || rm -f "$dir/candidates.tsv" "$dir/groups.tsv" "$dir/meta.tsv"   # one scan, one clean
 }
 
@@ -3917,7 +3917,7 @@ api_trash_path() {   # path
     [ -e "$p" ] || [ -L "$p" ] || api_fail "It is not there any more."
     cand_reset
     if ! cand_add "Analyze" "$(basename "$p")" "$p" 1; then
-        api_fail "SafeSweep won't move this one. It is an important system or personal folder, it is on your protected list, or it is empty."
+        api_fail "SweeperA won't move this one. It is an important system or personal folder, it is on your protected list, or it is empty."
     fi
     cand_finalize
     is_library_package "$p" && api_note "This is a whole library used by an app (Photos, Final Cut Pro, Music...). Everything inside it goes to the Trash."
@@ -3987,7 +3987,7 @@ api_analyze() {   # [folder]
     case "$dir" in /*) ;; *) api_fail "Please give a full folder path." ;; esac
     case "$dir" in *"$NL"* | */../* | */.. | */./* | */.) api_fail "That folder name is not allowed." ;; esac
     if [ "$SS_TEST" = "1" ]; then
-        case "$dir/" in "$SAFESWEEP_TEST_ROOT"/*) ;; *) api_fail "Test mode: that folder is outside the test folder." ;; esac
+        case "$dir/" in "$SWEEPERA_TEST_ROOT"/*) ;; *) api_fail "Test mode: that folder is outside the test folder." ;; esac
     fi
     [ -d "$dir" ] || api_fail "That folder is not there any more."
     analyze_measure "$dir"
@@ -4002,7 +4002,7 @@ api_analyze() {   # [folder]
     done < "$SS_TMP/an.tsv" > "$SS_TMP/an-api.tsv"
     total=$(awk -F'\t' '{ s += $1 } END { printf "%.0f", s }' "$SS_TMP/an-api.tsv")
     if [ "$dir" != "/" ]; then parent=$(dirname "$dir"); fi
-    if [ "$SS_TEST" = "1" ]; then case "$parent/" in "$SAFESWEEP_TEST_ROOT"/*) ;; *) parent="" ;; esac; fi
+    if [ "$SS_TEST" = "1" ]; then case "$parent/" in "$SWEEPERA_TEST_ROOT"/*) ;; *) parent="" ;; esac; fi
     api_disk
     list=$(jawk '{ o = "{\"name\":" js($6) ",\"path\":" js($2) ",\"kb\":" sprintf("%.0f", $1) ",\"dir\":" ($3 == 1 ? "true" : "false")
           o = o ",\"pkg\":" ($4 == 1 ? "true" : "false") ",\"canTrash\":" ($5 == 1 ? "true" : "false") "}"
@@ -4172,16 +4172,16 @@ more_menu() {
     local c d
     while :; do
         c=$(ui_choose_one "More" "More tools:" "Open" \
-            "History - what SafeSweep moved, and when" \
+            "History - what SweeperA moved, and when" \
             "Undo - put things back from the Trash" \
             "Clean an external drive" \
-            "Protected list - things SafeSweep never touches" \
+            "Protected list - things SweeperA never touches" \
             "Project folders for Purge" \
             "Touch ID for sudo in Terminal" \
             "Slim apps (experimental, Apple Silicon)" \
             "Tab completion in Terminal" \
-            "Update SafeSweep" \
-            "Remove SafeSweep from this Mac" \
+            "Update SweeperA" \
+            "Remove SweeperA from this Mac" \
             "Help (all commands)")
         case "$c" in
             1) menu_run cmd_history ;;
@@ -4205,7 +4205,7 @@ main_menu() {
     local c mode items
     while :; do
         if [ "$MENU_FORCED_DRY" = "1" ] || preview_is_on; then
-            mode="Preview mode is ON: SafeSweep only shows what it would do. Nothing is moved."
+            mode="Preview mode is ON: SweeperA only shows what it would do. Nothing is moved."
         else
             mode="Preview mode is OFF: after you confirm, items really move to the Trash."
         fi
@@ -4270,7 +4270,7 @@ ss_main() {
     done
     set -- ${args[@]+"${args[@]}"}
     if [ "$(id -u)" = "0" ] && [ "$SS_TEST" != "1" ]; then
-        say_err "Please run SafeSweep as yourself, not with sudo. It asks for the password itself when needed."
+        say_err "Please run SweeperA as yourself, not with sudo. It asks for the password itself when needed."
         exit 1
     fi
     cd "$HOME" 2> /dev/null || cd / || exit 1

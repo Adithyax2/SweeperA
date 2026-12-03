@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""SafeSweep window test server.
+"""SweeperA window test server.
 
 Shows ui/app.html in a normal web browser and connects it to the real
-safesweep script, running in TEST MODE against a FAKE Mac that is built in a
+sweepera script, running in TEST MODE against a FAKE Mac that is built in a
 new sandbox folder (tests/fake-mac.sh). Your real files are never used:
-SafeSweep's test mode refuses any path outside the sandbox.
+SweeperA's test mode refuses any path outside the sandbox.
 
 The server listens on this computer only (127.0.0.1). The sandbox folder is
 deleted when you stop the server (Ctrl+C).
@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 UI = os.path.join(TOP, "ui")
-PAGES = {"/app.html": "app.html", "/prototype.html": "prototype.html"}
+PAGES = {"/app.html": "app.html"}
 
 
 def find_bash():
@@ -49,7 +49,7 @@ BUILD = r'''
 set -e
 BASE="$1"; T="$2"
 if command -v cygpath > /dev/null 2>&1; then BASE=$(cygpath -u "$BASE"); T=$(cygpath -u "$T"); fi
-ROOT=$(mktemp -d "$BASE/safesweep-sandbox.XXXXXX")
+ROOT=$(mktemp -d "$BASE/sweepera-sandbox.XXXXXX")
 . "$T/fake-mac.sh" > /dev/null
 mkbig "$H/Movies/Exports/wedding-final-v3.mov" 6000000
 mkbig "$H/Movies/Exports/brand-film-draft.mov" 3500000
@@ -90,7 +90,7 @@ cat > "$STUB/ps" << 'EOF'
 #!/bin/bash
 case "$*" in
     *pcpu*) printf ' 38.2 6400000 /Applications/Adobe Premiere Pro 2026/Adobe Premiere Pro 2026.app/Contents/MacOS/Adobe Premiere Pro 2026\n 12.4 3500000 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n  6.1  900000 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer\n  2.3  600000 /Applications/Spotify.app/Contents/MacOS/Spotify\n' ;;
-    *) cat "$SAFESWEEP_TEST_ROOT/ps.txt" 2> /dev/null ;;
+    *) cat "$SWEEPERA_TEST_ROOT/ps.txt" 2> /dev/null ;;
 esac
 EOF
 chmod +x "$STUB"/*
@@ -101,8 +101,8 @@ cygpath -w "$ROOT" 2> /dev/null || printf '%s\n' "$ROOT"
 # Runs one request against the sandbox, exactly like the Mac app does.
 RUN = r'''
 ROOT="$SS_DEV_ROOT"
-case "$ROOT" in */safesweep-sandbox.*) ;; *) echo "no sandbox" >&2; exit 2 ;; esac
-export HOME="$ROOT/home" SAFESWEEP_TEST=1 SAFESWEEP_TEST_ROOT="$ROOT" TMPDIR="$ROOT/tmp" PATH="$ROOT/stubs:$PATH"
+case "$ROOT" in */sweepera-sandbox.*) ;; *) echo "no sandbox" >&2; exit 2 ;; esac
+export HOME="$ROOT/home" SWEEPERA_TEST=1 SWEEPERA_TEST_ROOT="$ROOT" TMPDIR="$ROOT/tmp" PATH="$ROOT/stubs:$PATH"
 exec bash "$SS_DEV_APP" api "$@"
 '''
 
@@ -114,7 +114,7 @@ def bash_path(p):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "SafeSweepTest/1"
+    server_version = "SweeperATest/1"
 
     def log_message(self, fmt, *args):
         sys.stderr.write("  " + (fmt % args) + "\n")
@@ -169,12 +169,12 @@ def main():
     a = ap.parse_args()
     b = subprocess.run([BASH, "-c", BUILD, "_", a.base, HERE], capture_output=True, text=True)
     lines = b.stdout.strip().splitlines()
-    if b.returncode != 0 or len(lines) < 2 or "safesweep-sandbox." not in lines[0]:
+    if b.returncode != 0 or len(lines) < 2 or "sweepera-sandbox." not in lines[0]:
         sys.exit("Could not build the fake Mac:\n" + b.stderr)
     root, root_win = lines[0], lines[1]
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     srv.root = root
-    srv.app = bash_path(os.path.join(TOP, "safesweep"))
+    srv.app = bash_path(os.path.join(TOP, "sweepera"))
     print(f"Fake Mac sandbox: {root_win}")
     print(f"Open http://127.0.0.1:{a.port}/  (Ctrl+C stops the server and deletes the sandbox)")
     sys.stdout.flush()
@@ -184,7 +184,7 @@ def main():
         pass
     finally:
         srv.server_close()
-        if "safesweep-sandbox." in os.path.basename(root_win.rstrip("\\/")):
+        if "sweepera-sandbox." in os.path.basename(root_win.rstrip("\\/")):
             shutil.rmtree(root_win, ignore_errors=True)
 
 
