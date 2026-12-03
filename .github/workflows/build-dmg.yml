@@ -85,7 +85,7 @@ jobs:
             sleep 2
           }
           shot 1-light
-          shot 2-dark -AppleInterfaceStyle Dark
+          shot 2-dark -SweeperALook dark
           shot 3-status -SweeperAStartTab status
           hdiutil detach "$MNT" > /dev/null || true
           ls -l shots

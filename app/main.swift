@@ -96,6 +96,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard FileManager.default.fileExists(atPath: page.path),
               FileManager.default.fileExists(atPath: enginePath) else { return fatalProblem() }
 
+        // Only for automatic screenshots:  open SweeperA.app --args -SweeperALook dark
+        // Normally the look simply follows your Mac (light or dark).
+        if let look = UserDefaults.standard.string(forKey: "SweeperALook"), look == "dark" || look == "light" {
+            NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua)
+        }
+
         // Apple-style window: the page fills it, under a see-through title bar.
         // Light or dark follows your Mac's setting (System Settings > Appearance).
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 680),
