@@ -298,6 +298,8 @@ is_protected() {
 
 # -----------------------------------------------------------------------------
 # Screens: the same questions work in Terminal and in the app (dialogs).
+# Rule for the AppleScript texts below: no apostrophes ('). The Mac's bash 3.2
+# misreads one inside $( ) and then quietly skips a whole part of this file.
 # -----------------------------------------------------------------------------
 osa() { "$OSA" "$@"; }
 
@@ -789,7 +791,7 @@ on run argv
     activate
     set r to choose from list allItems with title (item 1 of argv) with prompt (item 2 of argv) default items preItems OK button name (item 3 of argv) cancel button name "Cancel" with multiple selections allowed and empty selection allowed
     if r is false then return "__CANCEL__"
-    set AppleScript's text item delimiters to linefeed
+    set text item delimiters of AppleScript to linefeed
     return r as text
 end run
 APPLESCRIPT
@@ -946,7 +948,7 @@ on run argv
     activate
     set r to choose from list allItems with title (item 1 of argv) with prompt (item 2 of argv) default items preItems OK button name (item 3 of argv) cancel button name "Cancel" with multiple selections allowed and empty selection allowed
     if r is false then return "__CANCEL__"
-    set AppleScript's text item delimiters to linefeed
+    set text item delimiters of AppleScript to linefeed
     return r as text
 end run
 APPLESCRIPT
@@ -1464,7 +1466,7 @@ cmd_analyze() {
 }
 
 analyze_browse() {
-    local dir="${1%/}" top="${1%/}" ans kb p n i total items act measured=""
+    local dir="${1%/}" top="${1%/}" ans kb p n i total items act measured="" bar biggest
     [ -n "$dir" ] || dir="/"
     while :; do
         if [ ! -d "$dir" ]; then ui_info "Analyze" "That folder doesn't exist: $dir"; return 1; fi
@@ -1504,12 +1506,12 @@ analyze_browse() {
         fi
         title "Analyze: $(pretty_path "$dir")   (total $(human_kb "$total"), free space $(human_kb "$(free_kb)"))"
         i=0
+        biggest=$(head -n 1 "$SS_TMP/an.tsv" | cut -f1)
         while IFS="$TAB" read -r kb p; do
             i=$((i + 1))
             if [ -d "$p" ] && [ ! -L "$p" ]; then t="/"; else t=""; fi
-            printf '  %3s  %-22s %10s  %s%s\n' "$i" "$(awk -v k="$kb" -v m="$(head -n 1 "$SS_TMP/an.tsv" | cut -f1)" \
-                'BEGIN { w = (m > 0 ? int(20 * k / m + 0.5) : 0); s = ""; for (j = 0; j < w; j++) s = s "#"; print s }')" \
-                "$(human_kb "$kb")" "$(basename "$p")" "$t"
+            bar=$(awk -v k="$kb" -v m="$biggest" 'BEGIN { w = (m > 0 ? int(20 * k / m + 0.5) : 0); s = ""; for (j = 0; j < w; j++) s = s "#"; print s }')
+            printf '  %3s  %-22s %10s  %s%s\n' "$i" "$bar" "$(human_kb "$kb")" "$(basename "$p")" "$t"
         done < "$SS_TMP/an.tsv"
         [ "$n" -eq 0 ] && say "  (empty)"
         printf '%s' "Number = look inside, ${C_B}t N${C_0} = move N to Trash, ${C_B}f N${C_0} = show N in Finder, ${C_B}u${C_0} = up, ${C_B}q${C_0} = quit: "
@@ -3735,6 +3737,8 @@ API_KIND=""
 API_SESSIONS="$SS_SUPPORT/app-session"
 
 # JSON helpers. awk runs byte by byte (LC_ALL=C), so names in any language pass through.
+# Build each JSON list in its own step (list=$(jawk ...)), never inside a "..." text:
+# the Mac's bash 3.2 garbles a long awk program there.
 J_AWK='
 BEGIN { H = ENVIRON["HOME"]; S = ENVIRON["SS_JSYS"] }
 function esc(s,   i, n, c, o) {
@@ -3921,7 +3925,7 @@ api_trash_path() {   # path
 }
 
 api_apps() {
-    local nm id p kb run last
+    local nm id p kb run last list
     list_apps measure
     ps_refresh
     while IFS="$TAB" read -r nm id p kb; do
@@ -3934,20 +3938,25 @@ api_apps() {
         fi
         printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$nm" "$id" "$p" "${kb:-0}" "$run" "$last"
     done < "$APPS_LIST" > "$SS_TMP/apps-api.tsv"
-    api_done "\"apps\":$(jawk '{ a = a (NR > 1 ? "," : "") "{\"name\":" js($1) ",\"id\":" js($2) ",\"path\":" js($3) \
-        ",\"pretty\":" js(pp($3)) ",\"kb\":" sprintf("%.0f", $4) ",\"running\":" ($5 == 1 ? "true" : "false") ",\"lastUsed\":" js($6) "}" }
-        END { printf "[%s]", a }' "$SS_TMP/apps-api.tsv")"
+    list=$(jawk '{ o = "{\"name\":" js($1) ",\"id\":" js($2) ",\"path\":" js($3) ",\"pretty\":" js(pp($3))
+          o = o ",\"kb\":" sprintf("%.0f", $4) ",\"running\":" ($5 == 1 ? "true" : "false") ",\"lastUsed\":" js($6) "}"
+          a = a (NR > 1 ? "," : "") o }
+        END { printf "[%s]", a }' "$SS_TMP/apps-api.tsv")
+    api_done "\"apps\":$list"
 }
 
 api_optimize_list() {
-    local i
+    local i list
     ps_refresh
     opt_detect
     for i in "${!OPT_IDS[@]}"; do
         printf '%s\t%s\t%s\n' "${OPT_IDS[$i]}" "${OPT_ITEMS[$i]%%|*}" "${OPT_ITEMS[$i]#*|}"
     done > "$SS_TMP/opt-list.tsv"
-    api_done "\"tasks\":$(jawk '{ a = a (NR > 1 ? "," : "") "{\"id\":" js($1) ",\"on\":" ($2 == 1 ? "true" : "false") ",\"label\":" js($3) \
-        ",\"admin\":" (index($3, "needs your password") ? "true" : "false") "}" } END { printf "[%s]", a }' "$SS_TMP/opt-list.tsv")"
+    list=$(jawk '{ o = "{\"id\":" js($1) ",\"on\":" ($2 == 1 ? "true" : "false") ",\"label\":" js($3)
+          o = o ",\"admin\":" (index($3, "needs your password") ? "true" : "false") "}"
+          a = a (NR > 1 ? "," : "") o }
+        END { printf "[%s]", a }' "$SS_TMP/opt-list.tsv")
+    api_done "\"tasks\":$list"
 }
 
 api_optimize_run() {   # task-ids (like dns,saved_state)
@@ -3972,7 +3981,7 @@ api_optimize_run() {   # task-ids (like dns,saved_state)
 }
 
 api_analyze() {   # [folder]
-    local dir="${1:-$HOME}" parent="" kb p d pk ct total
+    local dir="${1:-$HOME}" parent="" kb p d pk ct total list
     dir=$(expand_home "$dir")
     [ "$dir" = "/" ] || dir="${dir%/}"
     case "$dir" in /*) ;; *) api_fail "Please give a full folder path." ;; esac
@@ -3995,9 +4004,11 @@ api_analyze() {   # [folder]
     if [ "$dir" != "/" ]; then parent=$(dirname "$dir"); fi
     if [ "$SS_TEST" = "1" ]; then case "$parent/" in "$SAFESWEEP_TEST_ROOT"/*) ;; *) parent="" ;; esac; fi
     api_disk
-    api_done "\"dir\":$(jstr "$dir"),\"pretty\":$(jstr "$(pretty_path "$dir")"),\"parent\":$(jstr "$parent"),\"home\":$(jstr "$HOME"),\"totalKb\":$total,\"diskTotalKb\":$D_TOTAL,\"diskUsedKb\":$D_USED,\"diskFreeKb\":$D_FREE,\"items\":$(jawk '{
-        a = a (NR > 1 ? "," : "") "{\"name\":" js($6) ",\"path\":" js($2) ",\"kb\":" sprintf("%.0f", $1) ",\"dir\":" ($3 == 1 ? "true" : "false") \
-            ",\"pkg\":" ($4 == 1 ? "true" : "false") ",\"canTrash\":" ($5 == 1 ? "true" : "false") "}" } END { printf "[%s]", a }' "$SS_TMP/an-api.tsv")"
+    list=$(jawk '{ o = "{\"name\":" js($6) ",\"path\":" js($2) ",\"kb\":" sprintf("%.0f", $1) ",\"dir\":" ($3 == 1 ? "true" : "false")
+          o = o ",\"pkg\":" ($4 == 1 ? "true" : "false") ",\"canTrash\":" ($5 == 1 ? "true" : "false") "}"
+          a = a (NR > 1 ? "," : "") o }
+        END { printf "[%s]", a }' "$SS_TMP/an-api.tsv")
+    api_done "\"dir\":$(jstr "$dir"),\"pretty\":$(jstr "$(pretty_path "$dir")"),\"parent\":$(jstr "$parent"),\"home\":$(jstr "$HOME"),\"totalKb\":$total,\"diskTotalKb\":$D_TOTAL,\"diskUsedKb\":$D_USED,\"diskFreeKb\":$D_FREE,\"items\":$list"
 }
 
 api_status() {   # [quick]
@@ -4018,7 +4029,7 @@ api_status() {   # [quick]
 }
 
 api_runs() {
-    local r
+    local r list
     undo_runs > "$SS_TMP/runs.txt"
     while IFS= read -r r; do
         [ -n "$r" ] || continue
@@ -4028,8 +4039,11 @@ api_runs() {
             $1 == "finder" { fi++ }
             END { printf "%s\t%s\t%s\t%s\t%d\t%.0f\t%d\n", f, cmd, when, folder, c, kb, fi }' "$r"
     done < "$SS_TMP/runs.txt" > "$SS_TMP/runs.tsv"
-    api_done "\"runs\":$(jawk '{ a = a (NR > 1 ? "," : "") "{\"name\":" js($1) ",\"cmd\":" js($2) ",\"date\":" js($3) ",\"folder\":" js($4) \
-        ",\"items\":" ($5 + 0) ",\"kb\":" sprintf("%.0f", $6) ",\"byFinder\":" ($7 + 0) "}" } END { printf "[%s]", a }' "$SS_TMP/runs.tsv")"
+    list=$(jawk '{ o = "{\"name\":" js($1) ",\"cmd\":" js($2) ",\"date\":" js($3) ",\"folder\":" js($4)
+          o = o ",\"items\":" ($5 + 0) ",\"kb\":" sprintf("%.0f", $6) ",\"byFinder\":" ($7 + 0) "}"
+          a = a (NR > 1 ? "," : "") o }
+        END { printf "[%s]", a }' "$SS_TMP/runs.tsv")
+    api_done "\"runs\":$list"
 }
 
 api_undo() {   # run name (from "runs")

@@ -79,6 +79,16 @@ run "" --version;        check "version prints" 'out_has "SafeSweep version"'
 run "" --help;           check "help lists the commands" 'out_has "uninstall" && out_has "empty-trash"'
 run "" clean --help;     check "clean help" 'out_has "--external"'
 run "" nonsense;         check "unknown command is refused" '[ "$(cat "$ROOT/last-rc.txt")" = "2" ]'
+# Every part of SafeSweep must load in the bash that runs it. (Odd text can make the
+# Mac's old bash 3.2 quietly skip whole parts of a script, with no error at all.)
+grep -v -x 'ss_main "$@"' "$APP" > "$ROOT/parts.sh"
+grep -E '^[a-z_]+\(\) *\{' "$APP" | sed 's/().*//' | LC_ALL=C sort -u > "$ROOT/parts-want.txt"
+"$SS_BASH" -c '. "$1" > /dev/null 2>&1; declare -F' _ "$ROOT/parts.sh" < /dev/null | awk '{ print $3 }' | LC_ALL=C sort -u > "$ROOT/parts-have.txt"
+LC_ALL=C comm -23 "$ROOT/parts-want.txt" "$ROOT/parts-have.txt" > "$ROOT/parts-missing.txt"
+LAST_KIND=""
+check "every part of SafeSweep loads in this bash" '[ -s "$ROOT/parts-want.txt" ] && [ ! -s "$ROOT/parts-missing.txt" ]'
+if [ -s "$ROOT/parts-missing.txt" ]; then echo "        not loaded: $(tr '\n' ' ' < "$ROOT/parts-missing.txt")"; fi
+check "JSON lists are built in their own step (bash 3.2 rule)" '! grep -n -E "\"[^\"]*\\\$\(jawk" "$APP"'
 
 echo
 echo "2. Clean, preview only (--dry-run): nothing may change"

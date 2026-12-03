@@ -241,7 +241,7 @@ This folder is also a **private** GitHub repository. Each time a change is uploa
 
 - **To get the .dmg:** on github.com, open the repository, click **Actions**, then the newest green run. Scroll down to **Artifacts** and click **SafeSweep-dmg**. You get a .zip with the .dmg inside.
 - **To build again without changing anything:** go to **Actions**, click **Build the .dmg**, then **Run workflow**.
-- **A red run** means a test or the build failed: nothing was made. Click the run to see why.
+- **A red run** means a safety test or the build failed, so no .dmg was saved. Click the run to see why. (When a test fails, the run keeps a **test-sandbox** download instead. It holds only the fake test files and helps find the problem.)
 - Mac build time on private repositories comes out of GitHub's free monthly minutes, and each run uses some of them. Your plan's limits are under GitHub **Settings > Billing**.
 - The same "Apple could not verify SafeSweep" warning applies: the GitHub build is not notarized either.
 
