@@ -364,6 +364,7 @@ In SweeperA: no notes are printed. Use `sweepera analyze` ("Big files") for larg
 - Everything goes to the Trash. `--permanent` is refused with a warning.
 - Not done: Homebrew (it prints a tip to run `brew uninstall --cask` yourself), force-quitting, Dock, login items, stopping background helpers, plug-ins, the list of refused security products.
 - Tip: background helpers you moved to the Trash may keep running until you restart the Mac.
+- **New in SweeperA (not in Mole): drag an app onto the window or the Dock icon** (or Open With > SweeperA). The Apps tab shows just that app with the files above and asks first. Apps outside the list work too when they sit in your home folder (for example in Downloads). Refused: Apple's apps and SweeperA itself, apps inside another app or inside `~/Library`, apps already in the Trash, apps outside Applications and your home folder (other drives, disk images), and open apps.
 
 ---
 

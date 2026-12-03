@@ -67,6 +67,76 @@ final class TitleBarStrip: NSView {
     }
 }
 
+/// Apps dragged onto the window. The page itself never takes drops: this only reads
+/// where the dragged apps are and tells the page, which shows the app and every file
+/// that belongs to it and asks before anything moves. Dropping moves nothing by itself.
+final class AppDrops {
+    var onHover: (([String]?) -> Void)?   // paths of the apps being dragged; nil when the drag leaves
+    var onDrop: (([String]) -> Void)?
+
+    /// The .app folders in what is being dragged (other files are ignored).
+    static func appPaths(_ info: NSDraggingInfo) -> [String] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        let objects = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) ?? []
+        return objects.compactMap { item -> String? in
+            guard let url = item as? NSURL else { return nil }
+            // Finder may hand over a "file reference" (file:///.file/id=...): turn it into the real path.
+            let fileURL = url.filePathURL ?? (url as URL)
+            return fileURL.standardizedFileURL.path
+        }.filter { $0.lowercased().hasSuffix(".app") }
+    }
+
+    /// No "+" badge: the app is not copied anywhere.
+    static func operation(_ info: NSDraggingInfo) -> NSDragOperation {
+        return info.draggingSourceOperationMask.contains(.generic) ? .generic : .copy
+    }
+
+    func entered(_ info: NSDraggingInfo) -> NSDragOperation {
+        let apps = AppDrops.appPaths(info)
+        onHover?(apps)
+        return apps.isEmpty ? [] : AppDrops.operation(info)
+    }
+
+    func updated(_ info: NSDraggingInfo) -> NSDragOperation {
+        return AppDrops.appPaths(info).isEmpty ? [] : AppDrops.operation(info)
+    }
+
+    func exited() {
+        onHover?(nil)
+    }
+
+    func perform(_ info: NSDraggingInfo) -> Bool {
+        let apps = AppDrops.appPaths(info)
+        onHover?(nil)
+        guard !apps.isEmpty else { return false }
+        onDrop?(apps)
+        return true
+    }
+}
+
+/// The view behind the page (and under the title-bar strip): takes app drops there.
+final class DropView: NSView {
+    var drops: AppDrops?
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { return drops?.entered(sender) ?? [] }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { return drops?.updated(sender) ?? [] }
+    override func draggingExited(_ sender: NSDraggingInfo?) { drops?.exited() }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { return true }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool { return drops?.perform(sender) ?? false }
+}
+
+/// The page view. Drops on it never reach the page (so a dropped file can never
+/// open in the window); app drops go to AppDrops instead.
+final class PageView: WKWebView {
+    var drops: AppDrops?
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { return drops?.entered(sender) ?? [] }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { return drops?.updated(sender) ?? [] }
+    override func draggingExited(_ sender: NSDraggingInfo?) { drops?.exited() }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { return true }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool { return drops?.perform(sender) ?? false }
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) {}
+    override func draggingEnded(_ sender: NSDraggingInfo) {}
+}
+
 /// The answer the page gets when something goes wrong before the script runs.
 func failureAnswer(_ text: String) -> String {
     let obj: [String: Any] = ["ok": false, "error": text, "notes": [String]()]
@@ -83,6 +153,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     var enginePath = ""
     /// How many "move to the Trash / put back" jobs are running right now.
     var busyJobs = 0
+    /// Apps dragged onto the window or the Dock icon go to the page (which asks first).
+    let drops = AppDrops()
+    var pageReady = false
+    var waitingApps: [String] = []
 
     // MARK: Start-up
 
@@ -130,15 +204,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         config.userContentController = content
         config.websiteDataStore = WKWebsiteDataStore.nonPersistent()
 
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1040, height: 680), configuration: config)
+        let pageView = PageView(frame: NSRect(x: 0, y: 0, width: 1040, height: 680), configuration: config)
+        pageView.drops = drops
+        webView = pageView
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.allowsMagnification = false
-        webView.unregisterDraggedTypes()   // dropping a file on the window does nothing
+        // Only dragged files reach the window, and only apps are taken (see AppDrops).
+        webView.unregisterDraggedTypes()
+        webView.registerForDraggedTypes([.fileURL])
         if webView.responds(to: NSSelectorFromString("setDrawsBackground:")) {
             webView.setValue(false, forKey: "drawsBackground")   // no white flash while the page loads
         }
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: 1040, height: 680))
+        drops.onHover = { [weak self] paths in self?.tellPage("dropHover", paths) }
+        drops.onDrop = { [weak self] paths in self?.openApps(paths) }
+        let box = DropView(frame: NSRect(x: 0, y: 0, width: 1040, height: 680))
+        box.drops = drops
+        box.registerForDraggedTypes([.fileURL])
         webView.frame = box.bounds
         webView.autoresizingMask = [.width, .height]
         box.addSubview(webView)
@@ -267,10 +349,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if let tab = UserDefaults.standard.string(forKey: "SweeperAStartTab"), tabs.contains(tab) {
             webView.evaluateJavaScript("showTab('\(tab)')", completionHandler: nil)
         }
+        pageReady = true
+        let waiting = waitingApps
+        waitingApps = []
+        openApps(waiting)   // apps dropped on the Dock icon while SweeperA was starting
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        pageReady = false
         webView.reload()   // if the page's helper process crashes, show the page again
+    }
+
+    // MARK: Apps dropped on the window or on the Dock icon (or "Open With > SweeperA")
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let apps = urls.filter { $0.isFileURL }
+            .map { $0.standardizedFileURL.path }
+            .filter { $0.lowercased().hasSuffix(".app") }
+        openApps(apps)
+    }
+
+    /// Shows the dropped apps in the page. The page lists every file that goes with
+    /// them and asks before anything moves; the script checks each app again.
+    func openApps(_ paths: [String]) {
+        guard !paths.isEmpty else { return }
+        guard pageReady, webView != nil else {
+            waitingApps += paths
+            return
+        }
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        tellPage("appsDropped", paths)
+    }
+
+    /// Calls a function of the page with a list of paths (or null).
+    func tellPage(_ function: String, _ paths: [String]?) {
+        guard pageReady, let webView = webView else { return }
+        var json = "null"
+        if let paths = paths,
+           let data = try? JSONSerialization.data(withJSONObject: paths, options: []),
+           let text = String(data: data, encoding: .utf8) {
+            json = text
+        }
+        webView.evaluateJavaScript("window.\(function) && \(function)(\(json))", completionHandler: nil)
     }
 
     // MARK: Messages from the page

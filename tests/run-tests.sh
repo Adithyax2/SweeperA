@@ -377,6 +377,21 @@ api scan uninstall "$S/Applications/Google Chrome.app"
 check "a running app is skipped" 'api_has "\"skipRunning\":\"Google Chrome\"" && api_has "\"items\":0"'
 api scan uninstall "$H/Documents/Important.psd"
 check "only real apps from the list can be uninstalled" 'api_has "\"items\":0" && exists "$H/Documents/Important.psd"'
+# Apps dragged onto the window: also from Downloads, never Apple's, helpers or other drives.
+mkapp "Dropped Tool" "com.example.droppedtool" "$H/Downloads"
+mkbig "$L/Caches/com.example.droppedtool/c" 9000
+api scan uninstall "$H/Downloads/Dropped Tool.app/"
+check "a dropped app from Downloads is found with its files" 'json_valid && api_has "The app itself" && api_has "com.example.droppedtool"'
+api apply uninstall "$(all_groups)" --confirmed
+check "the dropped app and its files go to the Trash" 'gone "$H/Downloads/Dropped Tool.app" && in_trash "$L/Caches/com.example.droppedtool"'
+mkapp "Vendor Helper" "com.example.vendorhelper" "$L/Application Support/Vendor"
+api scan uninstall "$L/Application Support/Vendor/Vendor Helper.app"
+check "a dropped helper inside Library is refused" 'api_has "\"items\":0" && api_has "belongs to another app" && exists "$L/Application Support/Vendor/Vendor Helper.app"'
+api scan uninstall "$S/Applications/Safari.app"
+check "dropping Apple's Safari is refused" 'api_has "\"items\":0" && api_has "part of macOS" && exists "$S/Applications/Safari.app"'
+mkapp "On A Drive" "com.example.onadrive" "$ROOT/Volumes/Backup"
+api scan uninstall "$ROOT/Volumes/Backup/On A Drive.app"
+check "a dropped app on another drive is refused" 'api_has "\"items\":0" && api_has "home folder" && exists "$ROOT/Volumes/Backup/On A Drive.app"'
 
 api analyze "$H"
 check "analyze lists the home folder as valid JSON" 'json_valid && api_has "\"name\":\"Movies\""'

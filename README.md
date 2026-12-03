@@ -6,7 +6,7 @@ A careful cleaner for your Mac. It finds caches, logs, old installers and leftov
 
 It does the same jobs as Mole (a free, open-source Mac cleaner), but it is written from scratch and built to be safer. See FEATURES.md for the full list of Mole's commands and what SweeperA does with each.
 
-> **Status: no person has tried it on a real Mac yet.** It passes 113 automatic tests in a fake "Mac" sandbox, both on a Windows PC and on one of GitHub's real Macs, and GitHub's Mac builds the app and the .dmg. The app window was clicked through in a browser against the fake Mac. But **nobody has opened the app on a real Mac**, and Finder, passwords and permissions have never been used. Please follow **"How to test it safely"** below before you trust it with real cleaning.
+> **Status: no person has tried it on a real Mac yet.** It passes 118 automatic tests in a fake "Mac" sandbox, both on a Windows PC and on one of GitHub's real Macs, and GitHub's Mac builds the app and the .dmg. The app window was clicked through in a browser against the fake Mac. But **nobody has opened the app on a real Mac**, and Finder, passwords and permissions have never been used. Please follow **"How to test it safely"** below before you trust it with real cleaning.
 
 ---
 
@@ -90,6 +90,8 @@ Double-click **SweeperA**. One window opens. It follows your Mac's light or dark
 | **Undo** | Every past run. **Put back** moves a run's items back where they were. **Empty SweeperA's Trash folders…** frees the space for real: it lists the folders and sizes first, and only empties SweeperA's own folders. |
 | **Preview mode** switch | While preview is ON (the default), nothing is moved to the Trash, deleted or changed: every button only shows what it would do. (Put back still works, because it only puts things back.) Click it to turn preview OFF; it asks you first. Click again to turn it back ON. It is at the bottom of the sidebar. |
 
+**Drag an app onto SweeperA.** Drag any app from Finder onto the SweeperA window, or onto SweeperA's icon in the Dock (or right-click the app > **Open With** > **SweeperA**). SweeperA opens the Apps tab with just that app and every file it left behind (settings, caches, app data), and asks "Uninstall …?" before anything moves. Untick anything you want to keep. This also works for apps that are not in Applications, for example one still sitting in Downloads. SweeperA refuses Apple's own apps, itself, helper apps inside another app or inside Library, apps outside Applications and your home folder (for example on another drive or an open disk image), and apps that are open right now (quit them first). Dropping an app never opens it, and double-clicking apps still opens them as usual.
+
 A few extras are only in Terminal for now: History, cleaning an external drive, the Protected list, Purge's project folders, Touch ID for Terminal, Slim apps, Tab completion, Update and Remove SweeperA.
 
 ## Using it from Terminal
@@ -141,7 +143,7 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
    bash tests/run-tests.sh
    ```
 
-   It should end with `Result: 113 passed, 0 failed.` (GitHub's Mac gets the same result.)
+   It should end with `Result: 118 passed, 0 failed.` (GitHub's Mac gets the same result.)
 3. **Install** (see above), or open the .dmg and drag SweeperA to Applications. If building the app fails, copy everything Terminal printed and send it to whoever helps you: so far the small Mac program has only been built on GitHub's Mac, so your Mac's version of Apple's tools may need a small fix. Nothing on your Mac is changed when the build fails.
 4. **Preview a clean** (changes nothing):
 
@@ -150,7 +152,7 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
    ```
 
    Read the list. Does anything look like your work? If yes, **stop** and add it to the Protected list (`~/.local/bin/sweepera protect`). Then open `~/Library/Logs/SweeperA/last-preview.txt` to see every single file.
-5. **Open the app.** Check the **Preview mode** switch at the bottom of the sidebar is on (green). Press **Scan my Mac**, look at the groups, press the button at the bottom. A "Preview finished" message should appear and nothing should move (check the Trash). Click through the other sections too: Apps, Optimize (press its button: it only shows the tasks), Analyze, Status, Undo.
+5. **Open the app.** Check the **Preview mode** switch at the bottom of the sidebar is on (green). Press **Scan my Mac**, look at the groups, press the button at the bottom. A "Preview finished" message should appear and nothing should move (check the Trash). Click through the other sections too: Apps, Optimize (press its button: it only shows the tasks), Analyze, Status, Undo. Then, still in preview mode, drag an app you don't need onto the SweeperA window: it should show that app and its files and ask first. Press **Show Preview**; nothing should move.
 6. **A small real clean.** Click the **Preview mode** button and confirm, to turn preview **OFF**. In Clean, press **Scan my Mac**, untick everything except one harmless group (for example "Saved window states" or a browser cache with that browser closed), press the button at the bottom and confirm.
 7. Open the **Trash**: you should see a `SweeperA <date>` folder with those items. Use your Mac normally for a day.
 8. **Try Undo:** in the **Undo** tab, press **Put back** on that run (or type `sweepera undo --last` in Terminal). The items should be back and the Trash folder gone.
@@ -160,13 +162,14 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
 
 ## What was tested, and what wasn't
 
-**Tested for real (in a fake-Mac sandbox, 113 automatic checks, all pass on a Windows PC and on one of GitHub's real Macs):**
-- **On GitHub's Mac** (macOS 26, Apple Silicon), using the Mac's own built-in bash: all 113 checks pass, the app's small Mac program (`app/main.swift`) compiles for both Apple Silicon and Intel Macs, and `make-dmg.sh` makes the real .dmg with the real Mac tools.
+**Tested for real (in a fake-Mac sandbox, 118 automatic checks, all pass on a Windows PC and on one of GitHub's real Macs):**
+- **On GitHub's Mac** (macOS 26, Apple Silicon), using the Mac's own built-in bash: all 118 checks pass, the app's small Mac program (`app/main.swift`) compiles for both Apple Silicon and Intel Macs, and `make-dmg.sh` makes the real .dmg with the real Mac tools.
 - A preview (`--dry-run`) changes nothing. Answering "no" changes nothing.
 - A real clean moves only what was ticked, into one `SweeperA <date>` folder in the Trash, and **Undo** puts it all back.
 - Caches of apps that are open (Chrome in the test) are skipped. The Protected list, password manager caches, Keychains, Mail and Documents are never touched.
 - Installers: old `.dmg` moved, a fresh `.pkg` kept, an old `.dmg` in Documents kept (unticked). Purge: a real project's `node_modules` moved, a look-alike folder with no project kept.
 - Uninstall moves the app and its leftovers. Safari (an Apple app) is never offered.
+- An app dragged in from Downloads is found with its leftovers and moves to the Trash with them. Dragging in Safari, a helper app inside Library, or an app on another drive is refused, and those stay where they are.
 - Empty Trash first lists SweeperA's folders and their size, only works after typing exactly `yes`, and only empties SweeperA's folders (your own things in the Trash stay).
 - Remove SweeperA and Tab completion change nothing while previewing.
 - External drive cleaning removes `.DS_Store`/`._` clutter and keeps the real video files.
@@ -175,11 +178,12 @@ Do these in order. Stop at any step that looks wrong and send me (or whoever hel
 - A safety guard refuses to touch anything outside the sandbox.
 - The installer, on a fake Mac: copies the program, adds the PATH line only once (with a backup), and refuses to run on a non-Mac.
 - `make-dmg.sh`, on a fake Mac with stand-in Mac tools: puts the app, an Applications shortcut and Read Me First.txt (with the version filled in) in the .dmg, turns `icon.png` into all 10 icon sizes, moves an older .dmg to the Trash, and stops cleanly, making nothing, when something fails or when it's not on a Mac.
-- **The app's engine side (38 of the 113 checks):** every request the window sends (scan, apply, uninstall, analyze, status, undo, empty Trash, and so on) answers in the right form. Nothing moves without the window's confirm step. Preview mode blocks moves even then. Only the ticked groups move. An old or reused scan list is refused. Odd file names (quotes, tabs, accents) come through correctly.
-- **The app window (`ui/app.html`), clicked through in a browser** against the real engine on a fake Mac: scan, preview, a real move and Undo; uninstalling an app (and an open app being skipped); Optimize's list; Analyze's disk map, going into folders and moving one; Old downloads; Status; emptying SweeperA's Trash folders. It was also checked at the app's real window size.
-- `make-app.sh`, `make-dmg.sh` and `install.sh` with stand-in Mac tools (31 checks): the app gets both Mac types (Apple Silicon and Intel), the engine and the page, a valid settings file and your icon; an older build goes to the Trash; without the Command Line Tools they explain how to get them; a build error stops everything and keeps the last good app.
+- **The app's engine side (43 of the 118 checks):** every request the window sends (scan, apply, uninstall, analyze, status, undo, empty Trash, and so on) answers in the right form. Nothing moves without the window's confirm step. Preview mode blocks moves even then. Only the ticked groups move. An old or reused scan list is refused. Odd file names (quotes, tabs, accents) come through correctly.
+- **The app window (`ui/app.html`), clicked through in a browser** against the real engine on a fake Mac: scan, preview, a real move and Undo; uninstalling an app (and an open app being skipped); an app "dropped" on the window (the cover that shows while dragging, an app from Downloads listed with its leftovers, preview, a real move and Undo, and an open app, a missing app and a non-app refused); Optimize's list; Analyze's disk map, going into folders and moving one; Old downloads; Status; emptying SweeperA's Trash folders. It was also checked at the app's real window size.
+- `make-app.sh`, `make-dmg.sh` and `install.sh` with stand-in Mac tools (33 checks): the app gets both Mac types (Apple Silicon and Intel), the engine and the page, a valid settings file and your icon; an older build goes to the Trash; without the Command Line Tools they explain how to get them; a build error stops everything and keeps the last good app.
 
 **Not tested (needs a person on a real Mac):**
+- **Dragging an app onto the real window or the Dock icon**, and **Open With > SweeperA**. The browser test can't do a real Mac drag, so the page was told "this app was dropped" by hand instead. GitHub's Mac checks that the drag-and-drop code compiles, not that it works.
 - **Nobody has opened the app yet.** GitHub's Mac compiled it, but nobody has run it. The window itself, the title bar colour, app icons in the Apps tab, the menus, and the "SweeperA is still working" question when you quit during a move have never been seen on a Mac. The Intel version was built but never run.
 - Your own icon (`icon.png`) in the app and the .dmg, and the warning buyers see the first time they open it.
 - Moving to the real macOS Trash (and any "control Finder" question macOS asks), Finder's "Put Back", and drives' own Trash folders.

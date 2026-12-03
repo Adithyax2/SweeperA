@@ -248,6 +248,30 @@ img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
 .search{background:var(--fill2);border:0;box-shadow:inset 0 0 0 .5px var(--sep);color:var(--label);border-radius:999px;height:28px;padding:0 12px 0 28px;font:inherit;font-size:12.5px;width:170px;-webkit-user-select:text;user-select:text;transition:box-shadow .2s,width .35s var(--smooth)}
 .search::placeholder{color:var(--label3)}
 .search:focus{outline:none;box-shadow:0 0 0 3px var(--focus);width:200px}
+/* "Drop an app here": a hint above the list, and the cover that shows while an app is dragged over the window */
+.dz{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 14px;border-radius:12px;font-size:12px;color:var(--label2);
+  background:var(--fill2);box-shadow:inset 0 0 0 1px var(--sep);animation:rise .5s var(--smooth) both}
+.dz svg{stroke:var(--accent);flex:none}
+.dz b{color:var(--label);font-weight:600}
+.drop{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;pointer-events:none;background:var(--dim);
+  visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}
+.drop.on{visibility:visible;opacity:1;transition:opacity .16s}
+.drop::before{content:"";position:absolute;inset:10px;border-radius:12px;border:2px dashed var(--accent);opacity:.8;transform:scale(1.015);transition:transform .45s var(--spring)}
+.drop.on::before{transform:none}
+.drop.no::before{border-color:var(--label3)}
+.dcard{width:340px;max-width:calc(100% - 60px);padding:22px 22px 20px;border-radius:20px;text-align:center;
+  background:var(--glass);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--pop);
+  transform:scale(.9) translateY(8px);opacity:0;transition:transform .5s var(--spring),opacity .2s}
+.drop.on .dcard{transform:none;opacity:1}
+.dicons{display:flex;justify-content:center;align-items:center;height:72px;margin-bottom:12px}
+.drop.on .dicons{animation:float 2.6s ease-in-out .4s infinite}
+.dicons .applogo{width:64px;height:64px;border-radius:15px;font-size:28px;margin:0 -9px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1),0 8px 18px -8px rgba(0,0,0,.45)}
+.dicons img.applogo{box-shadow:none;filter:drop-shadow(0 6px 9px rgba(0,0,0,.25))}
+.dicons .applogo:nth-child(1):not(:last-child){transform:rotate(-7deg) translateY(3px)}
+.dicons .applogo:nth-child(2){position:relative;z-index:1}
+.dicons .applogo:nth-child(3){transform:rotate(7deg) translateY(3px)}
+.dt{font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.dd{font-size:12px;color:var(--label2);margin-top:5px;line-height:1.45}
 
 /* ---------- Analyze ---------- */
 .az{flex:1;display:grid;grid-template-columns:240px 1fr;gap:16px;min-height:0;padding:2px 24px 16px}
@@ -495,6 +519,7 @@ img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
     </div>
   </main>
   <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <div class="drop" id="drop" aria-hidden="true"><div class="dcard"><div class="dicons" id="dropIcons"></div><div class="dt" id="dropT"></div><div class="dd" id="dropD"></div></div></div>
   <div class="busy" id="busy"><div class="hud"><span class="spin" id="spin"></span><span id="busyTxt">Working…</span><span class="secs" data-t0="0" id="busySecs"></span></div></div>
   <div class="toast" id="toast" role="status"></div>
 </div>
@@ -562,7 +587,8 @@ const ICON = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/>',
   back: '<path d="M15 5.5L8.5 12l6.5 6.5"/>',
   warn: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>',
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  drop: '<path d="M12 3.5v10M7.5 9.5L12 14l4.5-4.5"/><path d="M4 14.5v3a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-3"/>'
 };
 const ic = (name, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
 // Filled white symbols for the coloured tiles (sidebar, big pictures)
@@ -858,7 +884,7 @@ function showTab(t) {
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   $('#win').dataset.tab = t;
   setChrome(t);
-  if (t === 'apps' && !A.list && !A.loading) loadApps();
+  if (t === 'apps' && !A.list && !A.loading && !A.drop) loadApps();
   else if (t === 'analyze' && !Z.data && !Z.loading) azOpen('');
   else if (t === 'status') statusTick(!ST.data);
   else if (t === 'undo') loadRuns();
@@ -1032,7 +1058,10 @@ function renderClean() {
 /* ======================================================================
    APPS
    ====================================================================== */
-const A = { list: null, loading: false, err: null, sel: new Set(), sort: 'size', q: '', scan: null, scanning: false, seq: 0, toggled: new Map(), icons: {}, intro: false };
+// drop: the apps dragged onto the window (while set, the Apps page shows only them)
+const A = { list: null, loading: false, err: null, sel: new Set(), sort: 'size', q: '', scan: null, scanning: false, seq: 0, toggled: new Map(), icons: {}, intro: false, drop: null };
+const appsAll = () => A.drop || A.list || [];
+const folderOf = p => homePretty(p.slice(0, p.lastIndexOf('/')) || '/');
 const TM_COL = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#30b0c7', '#32ade6'];
 const hashCol = s => TM_COL[Array.from(s).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TM_COL.length];
 const logo = (a, cls = '') => A.icons[a.path] ? `<img class="applogo ${cls}" src="${A.icons[a.path]}" alt="">`
@@ -1051,11 +1080,11 @@ function ago(d) {
   return plural(Math.round(x / 365), 'year') + ' ago';
 }
 async function loadApps() {
-  A.loading = true; A.err = null; renderApps();
+  A.loading = true; A.err = null; if (!A.drop) renderApps();
   const j = await api('apps');
   A.loading = false;
   if (!j.ok) A.err = j.error; else A.list = j.apps;
-  renderApps();
+  if (!A.drop) renderApps();
   if (A.list && NATIVE) loadIcons(A.list.filter(a => !A.icons[a.path]));
 }
 async function loadIcons(list) {
@@ -1070,6 +1099,7 @@ async function loadIcons(list) {
 }
 function renderApps() {
   const v = $('#v-apps');
+  if (A.drop) return renderDrop();
   if (A.loading || (!A.list && !A.err)) { v.innerHTML = centerMsg('apps', 'Measuring your apps…', `Sizes take a moment · ${timerSpan()}`, 'scan'); return; }
   if (A.err) {
     v.innerHTML = `<div class="center">${hero('apps', 'still')}<div class="big">Could not list your apps</div><p class="lede">${esc(A.err)}</p><button class="cta" id="retry">Try Again</button></div>`;
@@ -1079,15 +1109,26 @@ function renderApps() {
   v.innerHTML = `<div class="head"><div><h2>Installed apps</h2><p>${plural(A.list.length, 'app')} · ${fmt(sum(A.list, a => a.kb))} · <button class="link" id="appRe">Refresh</button></p></div>
       <div class="tools"><div class="seg" id="seg"><span class="thumb"></span><button data-s="size">Size</button><button data-s="name">Name</button><button data-s="used">Last Used</button></div>
       <label class="searchf">${ic('search', 13)}<input class="search" id="q" placeholder="Search" value="${esc(A.q)}"></label></div></div>
-    <div class="scroll"><div class="list" id="appList"></div></div>
+    <div class="scroll"><div class="dz">${ic('drop', 17)}<span><b>Drag any app onto SweeperA</b> to remove it with the files it left behind, even from Downloads.</span></div><div class="list" id="appList"></div></div>
     <div class="foot"><span class="info" id="appInfo"></span><span class="safe">Each app and its leftovers go to the Trash. Apple's own apps are never listed.</span><button class="cta" id="appGo"></button></div>`;
   $('#q').oninput = e => { A.q = e.target.value; drawAppList(); };
   $('#appRe').onclick = () => { A.sel.clear(); A.scan = null; A.toggled.clear(); loadApps(); };
   $$('[data-s]', v).forEach(b => b.onclick = () => { A.sort = b.dataset.s; drawAppList(); });
-  $('#appGo').onclick = uninstallChosen;
+  $('#appGo').onclick = () => uninstallChosen();
   A.intro = true;
   drawAppList();
   requestAnimationFrame(() => { const s = $('#seg'); if (s) s.classList.add('ready'); });
+}
+// The Apps page after apps were dragged onto the window: only those apps, with their files.
+function renderDrop() {
+  const v = $('#v-apps'), one = A.drop.length === 1;
+  v.innerHTML = `<div class="head"><div><h2>${esc(one ? A.drop[0].name : plural(A.drop.length, 'app'))}</h2><p>Dropped on SweeperA · <button class="link" id="dropAll">Show All Apps</button></p></div></div>
+    <div class="scroll"><div class="list" id="appList"></div></div>
+    <div class="foot"><span class="info" id="appInfo"></span><span class="safe">${one ? 'The app and the files it left behind go' : 'The apps and the files they left behind go'} to the Trash. Undo puts them back.</span><button class="cta" id="appGo"></button></div>`;
+  $('#dropAll').onclick = leaveDrop;
+  $('#appGo').onclick = () => uninstallChosen();
+  A.intro = true;
+  drawAppList();
 }
 // The white "thumb" of the Size / Name / Last Used control slides to the chosen one.
 function moveThumb() {
@@ -1113,19 +1154,20 @@ function drawAppList() {
   A.intro = false;
   const q = A.q.trim().toLowerCase();
   const used = a => { const d = a.lastUsed ? daysAgo(a.lastUsed) : null; return d == null ? -1 : d; };
-  const apps = A.list.filter(a => a.name.toLowerCase().includes(q)).sort((x, y) =>
+  const apps = A.drop ? A.drop : A.list.filter(a => a.name.toLowerCase().includes(q)).sort((x, y) =>
     A.sort === 'name' ? x.name.localeCompare(y.name) : A.sort === 'used' ? used(y) - used(x) : y.kb - x.kb);
   list.innerHTML = apps.map((a, i) => {
     const on = A.sel.has(a.path), groups = on ? groupsFor(a) : [];
     const rm = sum(groups.filter(gOn), g => g.kb);
+    const d = A.drop ? `${a.kb ? fmt(a.kb) + ' · ' : ''}in ${esc(folderOf(a.path))}` : `${fmt(a.kb)} · ${a.lastUsed ? 'used ' + ago(a.lastUsed) : 'last use not known'}`;
     return `<div class="row app ${on ? 'on-box' : ''} ${a.running ? 'off' : ''}" data-p="${esc(a.path)}"${delay(i)}>
         ${logo(a)}
-        <div><div class="t">${esc(a.name)}${a.running ? '<span class="tag amber">open now</span>' : ''}</div><div class="d">${fmt(a.kb)} · ${a.lastUsed ? 'used ' + ago(a.lastUsed) : 'last use not known'}</div></div>
+        <div><div class="t">${esc(a.name)}${a.running ? '<span class="tag amber">open now</span>' : ''}</div><div class="d">${d}</div></div>
         <span class="s">${on && A.scan && !A.scanning ? 'Removes ' + fmt(rm) : ''}</span><span class="right-box"><span class="box">${CHECK}</span></span></div>
       ${on ? `<div class="files">${filesHtml(a, groups)}</div>` : ''}`;
   }).join('') || '<div class="empty">No apps match.</div>';
   $$('.row', list).forEach(r => r.onclick = () => {
-    const a = A.list.find(x => x.path === r.dataset.p);
+    const a = appsAll().find(x => x.path === r.dataset.p);
     if (a.running) return toast(`Quit ${a.name} first, then try again`);
     A.sel.has(a.path) ? A.sel.delete(a.path) : A.sel.add(a.path);
     drawAppList();
@@ -1139,7 +1181,7 @@ function drawAppList() {
   updAppFoot();
 }
 function updAppFoot() {
-  const sel = A.list.filter(a => A.sel.has(a.path));
+  const sel = appsAll().filter(a => A.sel.has(a.path));
   const gs = A.scan && !A.scanning ? A.scan.groups.filter(gOn) : [];
   $('#appInfo').innerHTML = sel.length
     ? `<span class="chips">${sel.slice(0, 5).map(a => logo(a)).join('')}</span>&nbsp;${plural(sel.length, 'app')}${gs.length ? ' · ' + fmt(sum(gs, g => g.kb)) : ''} · <button class="link" id="clr">Clear</button>`
@@ -1147,23 +1189,26 @@ function updAppFoot() {
   if (sel.length) $('#clr').onclick = () => { A.sel.clear(); A.scan = null; A.toggled.clear(); drawAppList(); };
   $('#appGo').textContent = (preview ? 'Preview' : 'Uninstall') + (sel.length ? ' ' + sel.length : '');
 }
+// Resolves to the engine's answer, or null if the choice changed meanwhile.
 async function scanApps() {
   const paths = Array.from(A.sel), seq = ++A.seq;
-  if (!paths.length) { A.scan = null; A.scanning = false; drawAppList(); return; }
+  if (!paths.length) { A.scan = null; A.scanning = false; drawAppList(); return null; }
   A.scanning = true; drawAppList();
   const j = await api('scan', 'uninstall', ...paths);
-  if (seq !== A.seq) return;              // the choice changed meanwhile
+  if (seq !== A.seq) return null;         // the choice changed meanwhile
   A.scanning = false;
   if (!j.ok) { A.scan = null; showError(j); } else A.scan = j;
   drawAppList();
+  return j;
 }
-function uninstallChosen() {
+// o.ask: ask first even in preview mode (after a drop). o.note: more lines for the question (HTML).
+function uninstallChosen(o = {}) {
   if (!A.sel.size) return toast('Tick an app first');
   if (A.scanning || !A.scan) return toast('One moment: still looking for the apps\' files');
   const gs = A.scan.groups.filter(gOn);
   if (!gs.length) return toast('Nothing is ticked');
   const ids = gs.map(g => g.id).join(','), kb = sum(gs, g => g.kb), items = sum(gs, g => g.count);
-  const apps = A.list.filter(a => A.sel.has(a.path));
+  const apps = appsAll().filter(a => A.sel.has(a.path));
   const go = async confirmed => {
     const j = await launchRun({ labels: apps.map(a => a.name), items, kb, confirmed, min: confirmed ? MIN_MOVE : MIN_PREVIEW },
       () => api('apply', 'uninstall', ids, ...(confirmed ? ['--confirmed'] : [])));
@@ -1172,17 +1217,105 @@ function uninstallChosen() {
     if (!j.ok) return showError(j);
     if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show Full List', onClick: openPreviewList },
       text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.` });
-    A.sel.clear(); A.scan = null; A.toggled.clear();
+    A.drop = null; A.sel.clear(); A.scan = null; A.toggled.clear();
     loadApps(); loadInfo();
     sheet({ title: j.moved ? `${fmt(j.movedKb)} moved to the Trash` : 'Nothing was moved', info: true, action: 'Done',
       extra: j.moved ? { label: 'Undo', onClick: () => undoByFolder(j.runName, loadApps) } : undefined,
       text: (j.moved ? `${plural(j.moved, 'item')} are in the folder “${esc(j.runName)}” in your Trash.` : '') + (j.failed ? `<br><br>${plural(j.failed, 'item')} stayed where they were:<br>${(j.failedList || []).map(esc).join('<br>')}` : '') });
   };
-  if (preview) return go(false);
-  sheet({ title: `Uninstall ${plural(apps.length, 'app')}?`, action: 'Uninstall',
-    text: `${plural(items, 'item')}, ${fmt(kb)}, move to the Trash. You can put them back with Undo.${gs.some(g => g.admin) ? ' Some files need your Mac password: macOS will ask for it.' : ''}`,
-    items: apps.map(a => `<b>${esc(a.name)}</b> · ${fmt(sum(groupsFor(a).filter(gOn), g => g.kb))}`), onGo: () => go(true) });
+  if (preview && !o.ask) return go(false);
+  sheet({ title: `Uninstall ${apps.length === 1 ? apps[0].name : plural(apps.length, 'app')}?`, action: 'Uninstall',
+    text: `${plural(items, 'item')}, ${fmt(kb)}, move to the Trash. You can put them back with Undo.${gs.some(g => g.admin) ? ' Some files need your Mac password: macOS will ask for it.' : ''}${o.note ? '<br><br>' + o.note : ''}`,
+    items: apps.map(a => `<b>${esc(a.name)}</b> · ${fmt(sum(groupsFor(a).filter(gOn), g => g.kb))}`), onGo: () => go(!preview) });
 }
+
+/* ---------- Drag an app onto the window (or onto SweeperA in the Dock) ----------
+   The Mac app calls dropHover(paths) while something is dragged over the window
+   (the apps in it, [] if it holds no app, null when it leaves), and appsDropped(paths)
+   when apps are dropped. SweeperA then shows each app with every file it left behind
+   and asks the usual question: nothing moves before you say so. */
+const D = { t: 0, key: null, seq: 0 };
+const appName = p => p.split('/').pop().replace(/\.app$/i, '');
+const busyNow = () => $('#busy').classList.contains('on') || $('#body').classList.contains('launching');
+const appFor = p => (A.list || []).find(a => a.path === p) || { name: appName(p), id: '', path: p, kb: 0, running: false, lastUsed: '' };
+// Only full paths of apps, each name once (the engine groups files by the app's name), at most 8.
+function droppedPaths(paths) {
+  const out = [], names = new Set();
+  for (let p of Array.isArray(paths) ? paths : []) {
+    if (typeof p !== 'string') continue;
+    p = p.replace(/\/+$/, '');
+    const k = appName(p).toLowerCase();
+    if (!/^\/.+\.app$/i.test(p) || names.has(k)) continue;
+    names.add(k); out.push(p);
+  }
+  return out.slice(0, 8);
+}
+function dropHover(paths) {
+  const el = $('#drop');
+  clearTimeout(D.t);
+  // Leaving: wait a moment, as moving between the title bar and the page also "leaves" for an instant.
+  if (!paths) { D.t = setTimeout(() => { el.classList.remove('on'); D.key = null; }, 80); return; }
+  const list = droppedPaths(paths), busyAll = busyNow(), key = list.join('\n') + (busyAll ? '\nbusy' : '');
+  if (D.key === key && el.classList.contains('on')) return;
+  D.key = key;
+  const apps = list.map(appFor), one = apps.length === 1;
+  const icons = () => apps.length ? apps.slice(0, 3).map(a => logo(a)).join('')
+    : `<span class="applogo" style="background:${tileBg('undo')}">${glyph('apps', 34)}</span>`;
+  el.classList.toggle('no', !apps.length || busyAll);
+  $('#dropIcons').innerHTML = icons();
+  $('#dropT').textContent = !apps.length ? 'Only apps can be dropped here'
+    : busyAll ? 'One moment: SweeperA is busy'
+    : `Drop to uninstall ${one ? apps[0].name : plural(apps.length, 'app')}`;
+  $('#dropD').textContent = !apps.length ? 'Drag an app from Finder, for example from Applications or Downloads.'
+    : busyAll ? 'Drop it again when this step is done.'
+    : `SweeperA finds the files ${one ? 'it' : 'they'} left behind and shows you everything first. Nothing moves until you say so.`;
+  el.classList.add('on');
+  if (NATIVE) apps.slice(0, 3).filter(a => !A.icons[a.path]).forEach(async a => {
+    const d = await appIcon(a.path);
+    if (d) { A.icons[a.path] = d; if (D.key === key) $('#dropIcons').innerHTML = icons(); }
+  });
+}
+async function appsDropped(paths) {
+  clearTimeout(D.t); $('#drop').classList.remove('on'); D.key = null;
+  const list = droppedPaths(paths);
+  if (!list.length) return toast('Only apps can be dropped on SweeperA');
+  if (busyNow()) return toast('One moment: SweeperA is busy. Drop the app again when this step is done');
+  $('#sheetWrap').classList.remove('on');          // an open question counts as Cancel
+  const my = ++D.seq;
+  A.drop = list.map(appFor); A.sel = new Set(list); A.scan = null; A.toggled.clear();
+  if (TAB !== 'apps') showTab('apps'); else renderApps();
+  if (NATIVE) loadIcons(A.drop.filter(a => !A.icons[a.path]));
+  const j = await scanApps();
+  if (my !== D.seq || !A.drop || !j || !j.ok) return;
+  // Apps the engine skipped (open now, part of macOS, not a real app...) leave the list, with the reason.
+  const kept = A.drop.filter(a => groupsFor(a).length), skipped = A.drop.filter(a => !groupsFor(a).length);
+  const why = a => {
+    if ((j.skipRunning || '').includes(a.name)) return `${a.name} is open. Quit it first, then drop it again.`;
+    const t = j.notes.find(x => x.startsWith(`Skipped ${a.name}.app:`));
+    return t ? `${a.name}:${t.slice(t.indexOf(':') + 1)}` : `Nothing was found to remove for ${a.name}.`;
+  };
+  kept.forEach(a => { const own = groupsFor(a).find(g => g.label === 'The app itself'); if (own && !a.kb) a.kb = own.kb; });
+  if (!kept.length) {
+    const one = skipped.length === 1, open = one && (j.skipRunning || '').includes(skipped[0].name);
+    leaveDrop();
+    return sheet({ title: one ? (open ? `Quit ${skipped[0].name} first` : `SweeperA won't remove ${skipped[0].name}`) : 'SweeperA won\'t remove these apps',
+      info: true, text: skipped.map(a => esc(why(a))).join('<br><br>') });
+  }
+  A.drop = kept; A.sel = new Set(kept.map(a => a.path));
+  renderApps();
+  uninstallChosen({ ask: true, note: skipped.map(a => esc(why(a))).join('<br>') });
+}
+function leaveDrop() {
+  D.seq++; A.seq++;
+  A.drop = null; A.sel.clear(); A.scan = null; A.scanning = false; A.toggled.clear();
+  if (TAB !== 'apps') return;
+  if (!A.list && !A.loading) loadApps(); else renderApps();
+}
+// A file dropped on the page itself never opens in the window. (In the Mac app, drops never reach the page.)
+['dragover', 'drop'].forEach(t => document.addEventListener(t, e => {
+  e.preventDefault();
+  if (t === 'drop') toast('Dragging an app onto SweeperA works in the Mac app');
+}));
 
 /* ======================================================================
    OPTIMIZE

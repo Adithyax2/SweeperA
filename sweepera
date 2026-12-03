@@ -1057,6 +1057,35 @@ list_apps() {   # [measure]
     LC_ALL=C sort -f -t "$TAB" -k1,1 -o "$APPS_LIST" "$APPS_LIST"
 }
 
+# An app dragged onto SweeperA that is not in the app list (for example one still in Downloads).
+# Prints why SweeperA won't remove it, or nothing if it may.
+dropped_app_why() {   # path
+    local a="$1" id
+    case "$a" in
+        /*.app) ;;
+        *) echo "only apps can be removed this way."; return ;;
+    esac
+    case "$a" in
+        */../* | */./*) echo "SweeperA could not read where it is."; return ;;
+        *.app/*) echo "it is part of another app."; return ;;
+    esac
+    if [ -L "$a" ] || [ ! -d "$a" ] || [ ! -f "$a/Contents/Info.plist" ]; then
+        echo "it is not a complete app (or it is not there any more)."
+        return
+    fi
+    id=$(plist_value "$a/Contents/Info.plist" CFBundleIdentifier)
+    if app_is_protected "${id:-unknown}" "$a"; then
+        echo "it is part of macOS (or it is SweeperA itself), so SweeperA never removes it."
+        return
+    fi
+    case "$a" in
+        "$HOME/.Trash/"*) echo "it is already in the Trash." ;;
+        "$HOME/Library/"*) echo "it is a helper that belongs to another app." ;;
+        "$SYS/Applications/"* | "$HOME/"*) ;;
+        *) echo "SweeperA only removes apps from Applications or your home folder (not from a disk image or another drive)." ;;
+    esac
+}
+
 # Everything that belongs to one app. $1=app path, $2=data mode (default|with|keep)
 collect_app_files() {
     local app="$1" mode="${2:-default}" id name sec L="$HOME/Library" m on_own on_name
@@ -3855,7 +3884,7 @@ api_scan_out() {   # kind
 }
 
 api_scan() {   # kind [app paths, for uninstall]
-    local kind="${1:-}" a
+    local kind="${1:-}" a why
     [ $# -gt 0 ] && shift
     API_KIND="$kind"
     case "$kind" in
@@ -3869,9 +3898,14 @@ api_scan() {   # kind [app paths, for uninstall]
             list_apps
             cand_reset
             for a in "$@"; do
+                case "$a" in ?*/) a="${a%/}" ;; esac
                 if ! AP="$a" awk -F'\t' '$3 == ENVIRON["AP"] { f = 1 } END { exit !f }' "$APPS_LIST"; then
-                    api_note "Skipped (not in the app list): $(basename "$a")"
-                    continue
+                    # Not in the list: maybe an app you dragged onto SweeperA from Downloads or the Desktop.
+                    why=$(dropped_app_why "$a")
+                    if [ -n "$why" ]; then
+                        api_note "Skipped $(basename "$a"): $why"
+                        continue
+                    fi
                 fi
                 if app_running "$(basename "$a" .app)"; then
                     SKIP_RUNNING="$SKIP_RUNNING $(basename "$a" .app)"

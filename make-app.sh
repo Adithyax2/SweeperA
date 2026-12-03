@@ -143,6 +143,8 @@ if [ -n "$ICON" ]; then
 	<string>AppIcon</string>"
 fi
 
+# CFBundleDocumentTypes: you can drop an app on SweeperA's Dock icon (or use Open With).
+# "Alternate" means SweeperA is never the normal way to open an app: double-clicking still starts it.
 cat > "$APP/Contents/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -179,6 +181,21 @@ $ICON_LINES
 	<string>NSApplication</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>SweeperA uses Finder to move items to the Trash and to show them to you.</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>App to remove</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.apple.application-bundle</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
 EOF
