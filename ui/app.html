@@ -97,17 +97,6 @@ body.native .lights,body.native .caption{display:none}
 .navsel{position:absolute;left:0;right:0;top:0;height:32px;border-radius:9px;background:var(--accent);box-shadow:0 1px 3px rgba(0,80,200,.25),inset 0 1px 0 rgba(255,255,255,.16);z-index:0;transition:transform .5s var(--spring)}
 .sym{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.1),0 1px 1.5px rgba(0,0,0,.14)}
 .sfoot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
-.pv{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:var(--fill2);text-align:left;transition:background .2s}
-.pv:hover{background:var(--fill)}
-.pv b{display:block;font-size:12.5px;font-weight:600}
-.pv small{display:block;font-size:11px;color:var(--label2);margin-top:1px}
-.pv > span:first-child{flex:1;min-width:0}
-.switch{position:relative;width:38px;height:22px;border-radius:11px;background:var(--track);transition:background .3s;flex:none}
-.switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.05);transition:transform .4s var(--spring),width .2s var(--smooth)}
-.switch.on{background:var(--accent)}
-.switch.on i{transform:translateX(16px)}
-.pv:active .switch i{width:22px}
-.pv:active .switch.on i{transform:translateX(12px)}
 .seg.theme{display:flex;width:100%}
 .seg.theme button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;font-size:11.5px;min-width:0}
 .seg.theme svg{stroke:currentColor;flex:none}
@@ -122,9 +111,6 @@ body.native .lights,body.native .caption{display:none}
 .tbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;white-space:nowrap;overflow:hidden}
 .ttl{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .tsub{font-size:12px;color:var(--label3);overflow:hidden;text-overflow:ellipsis}
-.flag{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--amber-ink);background:var(--amber-bg);padding:4px 10px;border-radius:999px;transition:opacity .3s,transform .4s var(--spring)}
-.flag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.flag.off{opacity:0;transform:scale(.85)}
 .body{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 .view.on{display:flex;animation:viewIn .28s var(--smooth) both}
@@ -456,7 +442,6 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .sheet .btns.stack{flex-direction:column}
 .sheet .btns > button{flex:1;min-width:0;margin:0;height:30px;padding:0 12px;font-size:13px}
 .sheet .btns .cta{box-shadow:0 1px 2px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.2)}
-.note-preview{margin-top:12px;padding:8px 10px;border-radius:9px;background:var(--amber-bg);color:var(--amber-ink);font-size:11.5px;line-height:1.4}
 .hud{min-width:180px;max-width:300px;padding:22px 24px 16px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:500;text-align:center;
   background:var(--glass);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--pop);transform:scale(.9);transition:transform .45s var(--spring)}
 .busy.on .hud{transform:none}
@@ -490,8 +475,7 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
    How long each part takes comes from the size being moved (--ign, --lift, --landT: see showPlan). */
 .stars{position:absolute;left:0;right:0;top:-100%;height:200%;z-index:0;will-change:transform}
 .stars > div,.stars .tw{position:absolute;inset:0;will-change:opacity}
-.stars i,.hero .sp > i{position:absolute;width:2px;height:2px;border-radius:1px;background:#fff;opacity:.85}
-.hero .sp > i{animation:twinkle 2.8s ease-in-out infinite}
+.stars i{position:absolute;width:2px;height:2px;border-radius:1px;background:#fff;opacity:.85}
 .stars i.b{width:3px;height:3px;border-radius:2px;box-shadow:0 0 6px 1px rgba(160,205,255,.75)}
 /* Some stars twinkle together, as one layer (one change per frame, not one per star). */
 .stars .tw{animation:twinkle 2.8s ease-in-out infinite}.stars .tw + .tw{animation-duration:3.7s;animation-delay:-1.6s}
@@ -539,11 +523,6 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .space.land .flame{animation:flameLand calc(var(--landT,1.5s) * 1.13) both}
 .space.land .ground,.space.land .smoke{animation:surface var(--landT,1.5s) cubic-bezier(.15,.6,.25,1) both}
 .space.land .chip,.space.land .chip > span{animation-direction:reverse}
-/* The small rocket on the "Preview finished" screen: it stayed on the pad */
-.hero .ic.sp{position:relative;overflow:hidden;background:linear-gradient(180deg,#04071a,#0d1850 60%,#22389a)}
-.hero .ic.sp .planet{top:calc(100% - 20px);width:420px;height:420px;margin-left:-210px;box-shadow:0 0 16px 3px rgba(90,200,250,.45),inset 0 1px 0 rgba(255,255,255,.4)}
-.hero .ic.sp .rocket{bottom:13px;width:34px;height:68px;margin-left:-17px}
-.hero .ic.sp .rocket svg{filter:none}
 /* Confetti around the green tick when something really moved */
 .hero .burst{position:absolute;inset:0;pointer-events:none}
 .hero .burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);opacity:0;animation:burst .75s var(--smooth) .1s both}
@@ -591,15 +570,11 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
     <nav class="nav" id="nav"></nav>
     <div class="sfoot">
       <div class="seg theme" id="theme" role="radiogroup" aria-label="Appearance"></div>
-      <button class="pv" id="prev" role="switch" aria-checked="true" title="While preview mode is on, nothing moves">
-        <span><b>Preview mode</b><small id="prevTxt">On · nothing moves</small></span>
-        <span class="switch on" id="prevSw"><i></i></span>
-      </button>
       <div class="credit"><span id="credIcon"></span><span><b>SweeperA</b><small>Designed by Adithya.G</small></span></div>
     </div>
   </aside>
   <main class="main">
-    <header class="tbar"><span class="ttl" id="ttl">Clean</span><span class="tsub" id="tsub"></span><span class="flag" id="flag">Preview mode · nothing moves</span></header>
+    <header class="tbar"><span class="ttl" id="ttl">Clean</span><span class="tsub" id="tsub"></span></header>
     <div class="body" id="body">
       <section class="view on" id="v-clean"></section>
       <section class="view" id="v-apps"></section>
@@ -783,23 +758,21 @@ $('#spin').innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="transform
 $('#credIcon').innerHTML = brandIcon(30);
 
 /* ======================================================================
-   Alert, busy cover, preview mode
+   Alert, busy cover, app info
    ====================================================================== */
-let preview = true, INFO = null, TAB = 'clean';
+let INFO = null, TAB = 'clean';
 
 // o: title (plain text), text (HTML), items (HTML list), action, onGo, danger, info (only one button),
-//    extra {label, onClick}, previewNote (default: preview mode is on and this is not just information)
+//    extra {label, onClick}
 function sheet(o) {
-  const note = o.previewNote !== undefined ? o.previewNote : (preview && !o.info);
-  const goText = o.info ? (o.action || 'OK') : (note ? 'Show Preview' : o.action);
-  const danger = o.danger && !note;
+  const goText = o.info ? (o.action || 'OK') : o.action;
+  const danger = o.danger;
   const icon = danger ? `<svg class="shic" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 6c1.6 0 3 .8 3.8 2.2l19.6 34c1.6 2.9-.4 6.3-3.7 6.3H8.3c-3.3 0-5.3-3.4-3.7-6.3l19.6-34C25 6.8 26.4 6 28 6z" fill="#ffcc00"/><path d="M28 20v13" stroke="#3a2a00" stroke-width="4.4" stroke-linecap="round"/><circle cx="28" cy="40.5" r="2.7" fill="#3a2a00"/></svg>` : `<span class="shic" style="display:block">${brandIcon(56)}</span>`;
   const buttons = [`<button class="cta ${danger ? 'danger' : ''}" id="shGo">${esc(goText)}</button>`];
   if (o.extra) buttons.push(`<button class="ghost" id="shX">${esc(o.extra.label)}</button>`);
   if (!o.info) buttons.push('<button class="ghost" id="shNo">Cancel</button>');
   const stack = buttons.length > 2;
   $('#sheet').innerHTML = `${icon}<h3>${esc(o.title)}</h3>${o.text ? `<p>${o.text}</p>` : ''}
-    ${note ? '<div class="note-preview">Preview mode is on, so nothing will change. Turn it off in the sidebar when you\'re ready.</div>' : ''}
     ${o.items && o.items.length ? `<ul>${o.items.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
     <div class="btns ${stack ? 'stack' : ''}">${stack ? buttons.join('') : buttons.slice().reverse().join('')}</div>`;
   $('#sheetWrap').classList.add('on');
@@ -822,7 +795,6 @@ function busy(on, text) {
 /* ======================================================================
    The rocket. While items move to the Trash, they fly into a rocket.
    When the move is done, the rocket lifts off into space.
-   In preview mode nothing moves, so the rocket stays on the pad.
    Undo is the other way round: the rocket lands and the files fly out.
    ====================================================================== */
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -845,9 +817,6 @@ function rocketSVG() {
     <path d="M32 91v18" stroke="#4b5bdc" stroke-width="4.6" stroke-linecap="round"/></svg>`;
 }
 const rocketHTML = () => `<div class="rocket"><div class="flame"><i></i></div>${rocketSVG()}</div>`;
-// The small picture for "Preview finished": the rocket is still on the ground.
-const rocketBadge = () => `<div class="hero" style="--glow:#2f5bea"><div class="ic sp">${[[18, 22], [74, 14], [30, 48], [86, 40], [58, 30], [10, 62]]
-  .map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:-${i * .45}s"></i>`).join('')}<div class="planet"></div>${rocketHTML()}</div></div>`;
 
 // How long the rocket show lasts, from the size being moved (ms). Small moves are quick, big ones
 // take longer, never more than about 5 seconds in all:
@@ -860,7 +829,7 @@ function showPlan(kb) {
   return { total, ign, lift, fade, load: total - ign - lift * .8 - fade, chip: 650 + 1250 * f, landT: 600 + 900 * f };
 }
 let PLAN = showPlan(0);
-// o: labels (names shown on the flying files), items, kb, confirmed, land (undo)
+// o: labels (names shown on the flying files), items, kb, land (undo)
 function launchOpen(o) {
   const id = ++LAUNCH, land = !!o.land, el = $('#launch');
   const P = PLAN = showPlan(o.kb);
@@ -887,8 +856,8 @@ function launchOpen(o) {
   const stars = `<div class="dots">${dots[0]}<div class="tw">${dots[1]}</div><div class="tw">${dots[2]}</div></div><div class="streaks">${streaks}</div>`;
   const puffs = Array.from({ length: 10 }, (_, i) => `<i style="--dx:${(i % 2 ? 1 : -1) * (30 + i * 9)}px;--dy:${-(4 + (i * 7) % 26)}px;--s:${(1.3 + (i % 4) * .4).toFixed(1)};--dl:${(i * .02).toFixed(2)}s"></i>`).join('');
   const bits = [o.items ? plural(o.items, 'item') : '', o.kb ? fmt(o.kb) : '', timerSpan()].filter(Boolean).join(' · ');
-  const title = land ? 'Bringing things back…' : o.confirmed ? 'Loading the rocket…' : 'Checking what would go…';
-  const lede = land ? 'Everything goes back to where it was.' : o.confirmed ? 'Everything goes to one folder in your Trash. Undo puts it back.' : 'Preview mode is on, so nothing moves and the rocket stays on the pad.';
+  const title = land ? 'Bringing things back…' : 'Loading the rocket…';
+  const lede = land ? 'Everything goes back to where it was.' : 'Everything goes to one folder in your Trash. Undo puts it back.';
   el.innerHTML = `<div class="space${land ? ' land' : ''}" id="space" style="--ign:${P.ign}ms;--lift:${P.lift}ms;--landT:${P.landT}ms"><div class="stars">${stars}</div>
       <div class="ground"><div class="planet"></div><div class="pad"><i></i><i></i></div></div>
       <div class="smoke">${puffs}</div>${rocketHTML()}<div class="cargo">${chips}</div></div>
@@ -901,10 +870,10 @@ function launchOpen(o) {
   return id;
 }
 // Shows the rocket while call() runs. It stays at least long enough for the files to fly in
-// (longer for more data: see showPlan); a preview only shows it briefly, nothing moves.
+// (longer for more data: see showPlan).
 async function launchRun(o, call) {
   launchOpen(o);
-  const P = PLAN, min = CALM() ? 0 : o.land ? P.total - P.fade : o.confirmed ? P.load : 450;
+  const P = PLAN, min = CALM() ? 0 : o.land ? P.total - P.fade : P.load;
   const [j] = await Promise.all([call(), wait(min)]);
   return j;
 }
@@ -949,30 +918,9 @@ function showNotes(title, j) {
   else toast(j.notes[0] || title);
 }
 
-function drawPreviewPill() {
-  $('#prevSw').classList.toggle('on', preview);
-  $('#prev').setAttribute('aria-checked', preview ? 'true' : 'false');
-  $('#prevTxt').textContent = preview ? 'On · nothing moves' : 'Off · you confirm each move';
-  $('#flag').classList.toggle('off', !preview);
-}
-async function setPreview(on) {
-  const j = await api('set-preview', on ? 'on' : 'off');
-  if (!j.ok) return showError(j);
-  preview = !!j.preview;
-  drawPreviewPill();
-  toast(preview ? 'Preview mode on: nothing moves, SweeperA only shows you' : 'Preview mode off: after you confirm, items move to the Trash');
-  renderTab(TAB);
-}
-$('#prev').onclick = () => {
-  if (!preview) return setPreview(true);
-  sheet({ title: 'Turn preview mode off?', previewNote: false, action: 'Turn Off',
-    text: 'Then, after you confirm a step, SweeperA really moves the items to the Trash. Every run can still be undone. Preview mode comes back with one click here.',
-    onGo: () => setPreview(false) });
-};
 async function loadInfo() {
   const j = await api('info');
-  if (j.ok) { INFO = j; preview = !!j.preview; }
-  drawPreviewPill();
+  if (j.ok) INFO = j;
   return j;
 }
 
@@ -1120,7 +1068,7 @@ function drawReview(v, S, o) {
   const upd = () => {
     const c = chosen(), kb = sum(c, g => g.kb), items = sum(c, g => g.count);
     $('#rvInfo', v).textContent = `${plural(items, 'item')} · ${fmt(kb)}`;
-    $('#rvGo', v).textContent = (preview ? 'Preview · ' : 'Move to Trash · ') + fmt(kb);
+    $('#rvGo', v).textContent = 'Move to Trash · ' + fmt(kb);
   };
   $$('.row', v).forEach(r => {
     const id = +r.dataset.id;
@@ -1134,45 +1082,31 @@ function drawReview(v, S, o) {
     if (!c.length) return toast('Tick at least one row first');
     const ids = c.map(g => g.id).join(','), kb = sum(c, g => g.kb), items = sum(c, g => g.count);
     const info = { labels: c.map(g => g.label), items, kb };
-    if (preview) return applyList(S, ids, false, o.onDone, info);
     const admin = c.some(g => g.admin);
     sheet({ title: `Move ${plural(items, 'item')} to the Trash?`, action: 'Move to Trash',
       text: `${fmt(kb)} in total. Everything goes into one folder in your Trash, so you can put it back.${admin ? ' Some items need your Mac password: macOS will ask for it.' : ''}`,
-      items: c.map(g => `<b>${esc(g.label)}</b> · ${fmt(g.kb)}`), onGo: () => applyList(S, ids, true, o.onDone, info) });
+      items: c.map(g => `<b>${esc(g.label)}</b> · ${fmt(g.kb)}`), onGo: () => applyList(S, ids, o.onDone, info) });
   };
 }
-async function applyList(S, ids, confirmed, onDone, info) {
-  const j = await launchRun({ ...info, confirmed },
-    () => api('apply', S.kind, ids, ...(confirmed ? ['--confirmed'] : [])));
+async function applyList(S, ids, onDone, info) {
+  const j = await launchRun(info, () => api('apply', S.kind, ids, '--confirmed'));
   if (!j.ok) { await launchClose(); return showError(j); }
-  if (!j.preview && j.moved) await liftoff(j.movedKb);
+  if (j.moved) await liftoff(j.movedKb);
   await launchClose(() => onDone(j));
-  if (!j.preview && j.moved) hintUndo();
+  if (j.moved) hintUndo();
   // The free-space figure is read again only after the show, so it can't slow the rocket down.
-  if (!j.preview) loadInfo();
+  loadInfo();
 }
 function drawDone(v, r, onClose) {
-  if (r.preview) {
-    v.innerHTML = `<div class="center">${rocketBadge()}<div class="big">Preview finished</div>
-      <p class="lede">SweeperA would move ${plural(r.items, 'item')}, ${fmt(r.kb)}, to the Trash. Nothing was moved, so the rocket stayed on the pad.</p>
-      <div class="btnrow"><button class="ghost" id="dnList">Show Full List</button><button class="cta" id="dnOk">Done</button></div></div>`;
-    $('#dnList', v).onclick = openPreviewList;
-  } else {
-    const failed = r.failed ? `<details class="failed"><summary>${plural(r.failed, 'item')} stayed where they were (click for details)</summary>${(r.failedList || []).map(esc).join('<br>')}</details>` : '';
-    v.innerHTML = `<div class="center">${hero('done', r.moved ? 'burst' : '')}<div class="big">${r.moved ? '<span id="dnKb"></span> moved to the Trash' : 'Nothing was moved'}</div>
-      <p class="lede">${r.moved ? `${plural(r.moved, 'item')} are in the folder “${esc(r.runName)}” in your Trash. Changed your mind? <b>Undo</b> in the sidebar puts them back.` : ''}</p>${failed}
-      <div class="btnrow">${r.moved ? `<button class="ghost" id="dnTrash">Show in Trash</button>` : ''}<button class="cta" id="dnOk">Done</button></div></div>`;
-    if (r.moved) {
-      countUp($('#dnKb', v), r.movedKb);
-      $('#dnTrash', v).onclick = () => api('open-trash');
-    }
+  const failed = r.failed ? `<details class="failed"><summary>${plural(r.failed, 'item')} stayed where they were (click for details)</summary>${(r.failedList || []).map(esc).join('<br>')}</details>` : '';
+  v.innerHTML = `<div class="center">${hero('done', r.moved ? 'burst' : '')}<div class="big">${r.moved ? '<span id="dnKb"></span> moved to the Trash' : 'Nothing was moved'}</div>
+    <p class="lede">${r.moved ? `${plural(r.moved, 'item')} ${r.moved === 1 ? 'is' : 'are'} in the folder “${esc(r.runName)}” in your Trash. Changed your mind? <b>Undo</b> in the sidebar puts them back.` : ''}</p>${failed}
+    <div class="btnrow">${r.moved ? `<button class="ghost" id="dnTrash">Show in Trash</button>` : ''}<button class="cta" id="dnOk">Done</button></div></div>`;
+  if (r.moved) {
+    countUp($('#dnKb', v), r.movedKb);
+    $('#dnTrash', v).onclick = () => api('open-trash');
   }
   $('#dnOk', v).onclick = onClose;
-}
-async function openPreviewList() {
-  const j = await api('open-preview-list');
-  if (!j.ok) showError(j);
-  else if (INFO && INFO.test) toast('Test mode: the list is in Logs/SweeperA/last-preview.txt');
 }
 
 /* ======================================================================
@@ -1244,7 +1178,7 @@ function renderClean() {
     drawReview(v, C, { title: K.review, sub: K.sub, onBack: () => { C.state = 'found'; renderClean(); },
       onDone: r => { C.result = r; C.state = 'done'; renderClean(); } });
   } else if (C.state === 'done') {
-    drawDone(v, C.result, () => { C.state = C.result.preview ? 'review' : 'idle'; renderClean(); });
+    drawDone(v, C.result, () => { C.state = 'idle'; renderClean(); });
   }
 }
 
@@ -1298,8 +1232,7 @@ function renderApps() {
   if (A.left && A.left.state === 'review') return drawReview(v, A.left, { title: 'Leftovers of deleted apps',
     sub: 'Files of apps that are no longer installed · nothing is ticked: tick what you want to delete',
     onBack: () => { A.left.state = 'ready'; renderApps(); }, onDone: r => { A.left.result = r; A.left.state = 'done'; renderApps(); } });
-  if (A.left && A.left.state === 'done') return drawDone(v, A.left.result, () => {
-    if (A.left.result.preview) { A.left.state = 'review'; renderApps(); } else { A.left = null; renderApps(); leftScan(); } });
+  if (A.left && A.left.state === 'done') return drawDone(v, A.left.result, () => { A.left = null; renderApps(); leftScan(); });
   if (A.loading || (!A.list && !A.err)) { v.innerHTML = centerMsg('apps', 'Measuring your apps…', `Sizes take a moment · ${timerSpan()}`, 'scan'); return; }
   if (A.err) {
     v.innerHTML = `<div class="center">${hero('apps', 'still')}<div class="big">Could not list your apps</div><p class="lede">${esc(A.err)}</p><button class="cta" id="retry">Try Again</button></div>`;
@@ -1374,7 +1307,7 @@ async function pickApps() {
   if (!DEV) return;
   // The test window has no Finder: type the path of an app in the fake Mac instead.
   const guess = (INFO && INFO.home ? INFO.home : '') + '/Downloads/Dropped Tool.app';
-  sheet({ title: 'Choose an app', previewNote: false, action: 'Choose',
+  sheet({ title: 'Choose an app', action: 'Choose',
     text: `In the Mac app, + opens Finder's Open window. In this test window, type the full path of an app in the fake Mac:<input class="pathin" id="pickPath" value="${esc(guess)}">`,
     onGo: () => { const p = $('#pickPath').value.trim(); if (p) appsDropped([p]); } });
 }
@@ -1446,7 +1379,7 @@ function updAppFoot() {
     ? `<span class="chips">${sel.slice(0, 5).map(a => logo(a)).join('')}</span>&nbsp;${plural(sel.length, 'app')}${gs.length ? ' · ' + fmt(sum(gs, g => g.kb)) : ''} · <button class="link" id="clr">Clear</button>`
     : 'No apps selected';
   if (sel.length) $('#clr').onclick = () => { A.sel.clear(); A.scan = null; A.toggled.clear(); drawAppList(); };
-  $('#appGo').textContent = (preview ? 'Preview' : 'Uninstall') + (sel.length ? ' ' + sel.length : '');
+  $('#appGo').textContent = 'Uninstall' + (sel.length ? ' ' + sel.length : '');
 }
 // Resolves to the engine's answer, or null if the choice changed meanwhile.
 async function scanApps() {
@@ -1460,7 +1393,7 @@ async function scanApps() {
   drawAppList();
   return j;
 }
-// o.ask: ask first even in preview mode (after a drop). o.note: more lines for the question (HTML).
+// o.note: more lines for the question (HTML).
 function uninstallChosen(o = {}) {
   if (!A.sel.size) return toast('Tick an app first');
   if (A.scanning || !A.scan) return toast('One moment: still looking for the apps\' files');
@@ -1468,22 +1401,19 @@ function uninstallChosen(o = {}) {
   if (!gs.length) return toast('Nothing is ticked');
   const ids = gs.map(g => g.id).join(','), kb = sum(gs, g => g.kb), items = sum(gs, g => g.count);
   const apps = appsAll().filter(a => A.sel.has(a.path));
-  const go = async confirmed => {
-    const j = await launchRun({ labels: apps.map(a => a.name), items, kb, confirmed },
-      () => api('apply', 'uninstall', ids, ...(confirmed ? ['--confirmed'] : [])));
-    if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb);
+  const go = async () => {
+    const j = await launchRun({ labels: apps.map(a => a.name), items, kb },
+      () => api('apply', 'uninstall', ids, '--confirmed'));
+    if (j.ok && j.moved) await liftoff(j.movedKb);
     await launchClose();
     if (!j.ok) return showError(j);
-    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show Full List', onClick: openPreviewList },
-      text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.` });
     A.drop = null; A.sel.clear(); A.scan = null; A.toggled.clear();
     loadApps(); loadInfo();
     movedNote(j);
   };
-  if (preview && !o.ask) return go(false);
   sheet({ title: `Uninstall ${apps.length === 1 ? apps[0].name : plural(apps.length, 'app')}?`, action: 'Uninstall',
     text: `${plural(items, 'item')}, ${fmt(kb)}, move to the Trash. You can put them back with Undo.${gs.some(g => g.admin) ? ' Some files need your Mac password: macOS will ask for it.' : ''}${o.note ? '<br><br>' + o.note : ''}`,
-    items: apps.map(a => `<b>${esc(a.name)}</b> · ${fmt(sum(groupsFor(a).filter(gOn), g => g.kb))}`), onGo: () => go(!preview) });
+    items: apps.map(a => `<b>${esc(a.name)}</b> · ${fmt(sum(groupsFor(a).filter(gOn), g => g.kb))}`), onGo: go });
 }
 
 /* ---------- Drag an app onto the window (or onto SweeperA in the Dock) ----------
@@ -1564,7 +1494,7 @@ async function appsDropped(paths) {
   }
   A.drop = kept; A.sel = new Set(kept.map(a => a.path));
   renderApps();
-  uninstallChosen({ ask: true, note: skipped.map(a => esc(why(a))).join('<br>') });
+  uninstallChosen({ note: skipped.map(a => esc(why(a))).join('<br>') });
 }
 function leaveDrop() {
   D.seq++; A.seq++;
@@ -1606,7 +1536,7 @@ function renderOptimize() {
   const upd = () => {
     const k = O.sel.size;
     $('#optInfo').textContent = `${k} of ${plural(O.tasks.length, 'task')}`;
-    $('#optGo').textContent = (preview ? 'Preview ' : 'Run ') + plural(k, 'task');
+    $('#optGo').textContent = 'Run ' + plural(k, 'task');
   };
   $$('.row', v).forEach(r => r.onclick = () => { const id = r.dataset.id; O.sel.has(id) ? O.sel.delete(id) : O.sel.add(id); r.classList.toggle('on-box', O.sel.has(id)); upd(); });
   $('#optBack').onclick = () => { O.state = 'intro'; renderOptimize(); };
@@ -1615,19 +1545,17 @@ function renderOptimize() {
     const chosen = O.tasks.filter(t => O.sel.has(t.id));
     if (!chosen.length) return toast('Tick at least one task first');
     const ids = chosen.map(t => t.id).join(',');
-    const go = async confirmed => {
-      busy(true, confirmed ? 'Working on it…' : 'Making the preview…');
-      const j = await api('optimize-run', ids, ...(confirmed ? ['--confirmed'] : []));
+    const go = async () => {
+      busy(true, 'Working on it…');
+      const j = await api('optimize-run', ids, '--confirmed');
       busy(false);
       if (!j.ok) return showError(j);
-      if (j.preview) return sheet({ title: 'Preview: nothing was changed', text: 'SweeperA would do these tasks:', items: j.tasks.map(esc), info: true, action: 'Done' });
       sheet({ title: 'Optimize finished', text: j.moved ? `Old files went to the folder “${esc(j.runName)}” in your Trash.` : '', items: j.results.map(esc), info: true, action: 'Done' });
       if (j.moved) hintUndo();
       loadInfo();
     };
-    if (preview) return go(false);
     sheet({ title: `Run ${plural(chosen.length, 'task')}?`, action: 'Run', items: chosen.map(t => esc(t.label)),
-      text: chosen.some(t => t.admin) ? 'macOS will ask for your Mac password for the tasks marked "password".' : 'Anything removed goes to the Trash.', onGo: () => go(true) });
+      text: chosen.some(t => t.admin) ? 'macOS will ask for your Mac password for the tasks marked "password".' : 'Anything removed goes to the Trash.', onGo: go });
   };
 }
 
@@ -1732,7 +1660,7 @@ function drawAzFoot() {
   f.innerHTML = `<span class="info">${s ? `${esc(s.name)} · ${fmt(s.kb)}` : 'Nothing selected'}</span>
     <span class="safe">${!s ? 'Click to select · double-click a folder to open it' : s.canTrash ? '' : 'SweeperA never moves this one: it is an important folder or on your protected list.'}</span>
     ${s ? `<button class="ghost" id="azShow">Show in Finder</button>${s.dir ? '<button class="ghost" id="azIn">Open</button>' : ''}` : ''}
-    <button class="cta" id="azGo" ${s && !s.canTrash ? 'disabled' : ''}>${s && !s.canTrash ? 'Protected' : (preview ? 'Preview' : 'Move to Trash') + (s ? ' · ' + fmt(s.kb) : '')}</button>`;
+    <button class="cta" id="azGo" ${s && !s.canTrash ? 'disabled' : ''}>${s && !s.canTrash ? 'Protected' : 'Move to Trash' + (s ? ' · ' + fmt(s.kb) : '')}</button>`;
   if (s) {
     $('#azShow').onclick = async () => { const j = await api('reveal', s.path); if (!j.ok) showError(j); else if (INFO && INFO.test) toast('Test mode: Finder is not opened'); };
     if (s.dir) $('#azIn').onclick = () => azOpen(s.path);
@@ -1740,24 +1668,22 @@ function drawAzFoot() {
   $('#azGo').onclick = () => { if (!s) return toast('Select a file or folder first'); azTrash(s); };
 }
 function azTrash(s) {
-  const go = async confirmed => {
-    const j = await launchRun({ labels: [s.name], kb: s.kb, confirmed },
-      () => api('trash-path', s.path, ...(confirmed ? ['--confirmed'] : [])));
-    if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb || s.kb);
+  const go = async () => {
+    const j = await launchRun({ labels: [s.name], kb: s.kb },
+      () => api('trash-path', s.path, '--confirmed'));
+    if (j.ok && j.moved) await liftoff(j.movedKb || s.kb);
     await launchClose();
     if (!j.ok) return showError(j);
-    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', text: `SweeperA would move “${esc(s.name)}”, ${fmt(j.kb)}, to the Trash. Nothing was moved.` + (j.notes.length ? '<br><br>' + j.notes.map(esc).join('<br>') : '') });
     if (j.moved) {
       hintUndo();
       toast(`“${s.name}” moved to the Trash · Undo in the sidebar puts it back`);
       Z.cache.clear(); loadInfo(); azOpen(Z.data.dir, true);
     } else sheet({ title: 'Nothing was moved', info: true, text: (j.failedList || []).map(esc).join('<br>') });
   };
-  if (preview) return go(false);
   const lib = s.pkg && !/\.app$/i.test(s.name);
   sheet({ title: `Move “${s.name}” to the Trash?`, action: 'Move to Trash', items: [`<b>${esc(homePretty(s.path))}</b>`],
     text: `${fmt(s.kb)}. It goes into a SweeperA folder in your Trash. Undo puts it back.` + (lib ? '<br><br><b>This is a whole library used by an app (Photos, Final Cut Pro, Music…). Everything inside it goes to the Trash.</b>' : ''),
-    onGo: () => go(true) });
+    onGo: go });
 }
 function renderAzList(v) {
   const L = Z.list, K = KINDS[L.kind] || {}, back = () => { Z.list = null; renderAnalyze(); };
@@ -1768,7 +1694,7 @@ function renderAzList(v) {
     $('#back').onclick = back;
     return;
   }
-  if (L.state === 'done') return drawDone(v, L.result, () => { if (L.result.preview) { L.state = 'found'; renderAnalyze(); } else { Z.cache.clear(); back(); azOpen(Z.data ? Z.data.dir : '', true); } });
+  if (L.state === 'done') return drawDone(v, L.result, () => { Z.cache.clear(); back(); azOpen(Z.data ? Z.data.dir : '', true); });
   drawReview(v, L, { title: K.review, sub: K.sub, onBack: back, onDone: r => { L.result = r; L.state = 'done'; renderAnalyze(); } });
 }
 let resizeT = 0;
@@ -1891,7 +1817,7 @@ async function filesChoose() {
     return;
   }
   const guess = F.data ? F.data.dir : (INFO && INFO.home ? INFO.home + '/Movies' : '');
-  sheet({ title: 'Choose a folder', previewNote: false, action: 'Sort Files',
+  sheet({ title: 'Choose a folder', action: 'Sort Files',
     text: `In the Mac app this opens Finder's Open window. In this test window, type a folder of the fake Mac:<input class="pathin" id="pickPath" value="${esc(guess)}">`,
     onGo: () => { const p = $('#pickPath').value.trim(); if (p) filesScan(p); } });
 }
@@ -2021,7 +1947,7 @@ function updFilesFoot() {
   if (sel.length) $('#fClr').onclick = () => { F.sel.clear(); drawFileList(true); };
   $('#fSafe').textContent = sel.length ? 'They go to one folder in your Trash. Undo puts them back.' : 'Click a file to tick it. Double-click shows it in Finder.';
   $('#fShow').style.display = sel.length === 1 ? '' : 'none';
-  $('#fGo').textContent = (preview ? 'Preview' : 'Move to Trash') + (sel.length ? ' · ' + fmtB(b) : '');
+  $('#fGo').textContent = 'Move to Trash' + (sel.length ? ' · ' + fmtB(b) : '');
   const shown = filesShown();
   $('#fAll').textContent = shown.length && shown.every(f => F.sel.has(f.p)) ? 'Deselect All Shown' : 'Select All Shown';
 }
@@ -2060,26 +1986,23 @@ function filesTrash() {
   if (!sel.length) return toast('Tick at least one file first');
   if (sel.length > 900) return toast('Please choose 900 files or fewer at a time');
   const b = sum(sel, f => f.s), kb = b / 1024;
-  const go = async confirmed => {
-    const j = await launchRun({ labels: sel.map(f => f._n), items: sel.length, kb, confirmed },
-      () => api('trash-files', ...sel.map(f => f.p), ...(confirmed ? ['--confirmed'] : [])));
-    if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb || kb);
+  const go = async () => {
+    const j = await launchRun({ labels: sel.map(f => f._n), items: sel.length, kb },
+      () => api('trash-files', ...sel.map(f => f.p), '--confirmed'));
+    if (j.ok && j.moved) await liftoff(j.movedKb || kb);
     await launchClose();
     if (!j.ok) return showError(j);
     const notes = j.notes && j.notes.length ? '<br><br>' + j.notes.map(esc).join('<br>') : '';
-    if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show Full List', onClick: openPreviewList },
-      text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.${notes}` });
     loadInfo(); Z.cache.clear();
     movedNote(j, notes);
     filesScan(F.dir);
   };
-  if (preview) return go(false);
   const proj = sel.filter(f => f.c === 'project').length, saves = sel.filter(f => f.g === 'autosave' || f.g === 'backup').length;
   const warn = [proj ? `<b>${plural(proj, 'project file')} ${proj === 1 ? 'is' : 'are'} your work</b> (Premiere Pro, After Effects, Photoshop…). Only move ${proj === 1 ? 'it' : 'them'} if you have what you need.` : '',
     saves ? '<b>Auto-saves and backups</b> can be the only copy of your latest changes.' : ''].filter(Boolean).join('<br><br>');
   sheet({ title: `Move ${plural(sel.length, 'file')} to the Trash?`, action: 'Move to Trash', danger: !!proj,
     text: `${fmtB(b)} in total. ${sel.length === 1 ? 'It goes' : 'They go'} into one folder in your Trash, so you can put ${sel.length === 1 ? 'it' : 'them'} back.${warn ? '<br><br>' + warn : ''}`,
-    items: sel.slice(0, 40).map(f => `<b>${esc(f._n)}</b> · ${fmtB(f.s)}`).concat(sel.length > 40 ? [`+ ${n(sel.length - 40)} more`] : []), onGo: () => go(true) });
+    items: sel.slice(0, 40).map(f => `<b>${esc(f._n)}</b> · ${fmtB(f.s)}`).concat(sel.length > 40 ? [`+ ${n(sel.length - 40)} more`] : []), onGo: go });
 }
 
 /* ======================================================================
@@ -2218,7 +2141,7 @@ function renderUndo() {
   $('#empty').onclick = emptyTrashFolders;
 }
 function confirmUndo(run, after) {
-  sheet({ title: `Put back ${plural(run.items, 'item')}?`, previewNote: false, action: 'Put Back',
+  sheet({ title: `Put back ${plural(run.items, 'item')}?`, action: 'Put Back',
     text: `Everything from “${esc(run.folder)}” goes back to where it was.` + (run.byFinder ? ` ${plural(run.byFinder, 'item')} were moved by Finder: put those back yourself from the Trash (right-click › Put Back).` : ''),
     onGo: async () => {
       const j = await launchRun({ land: true, items: run.items, kb: run.kb }, () => api('undo', run.name, '--confirmed'));
@@ -2247,12 +2170,11 @@ async function emptyTrashFolders() {
     text: `This deletes ${fmt(j.totalKb)} for good. It can't be undone. Anything else in your Trash is not touched.`,
     items: j.folders.map(f => `<b>${esc(f.name)}</b> · ${fmt(f.kb)}`),
     onGo: async () => {
-      busy(true, preview ? 'Making the preview…' : 'Emptying…');
-      const r = await api('empty-trash', ...(preview ? [] : ['--confirmed']));
+      busy(true, 'Emptying…');
+      const r = await api('empty-trash', '--confirmed');
       busy(false);
       if (!r.ok) return showError(r);
-      if (r.preview) toast('Preview only: nothing was deleted');
-      else if (r.afterKb != null) toast(`Emptied: ${fmt(Math.max(0, r.afterKb - r.beforeKb))} freed`);
+      if (r.afterKb != null) toast(`Emptied: ${fmt(Math.max(0, r.afterKb - r.beforeKb))} freed`);
       else showNotes('Empty Trash', r);
       loadRuns(); loadInfo();
     } });
@@ -2268,7 +2190,6 @@ $('.win').addEventListener('scroll', e => { e.currentTarget.scrollTop = 0; e.cur
 buildNav();
 setChrome(TAB);
 requestAnimationFrame(() => moveNavSel(false));
-drawPreviewPill();
 loadTheme();
 (async () => {
   if (DEV) $('#caption').textContent = 'Test mode: this window is connected to a FAKE Mac inside a sandbox folder. Nothing on this computer is touched.';

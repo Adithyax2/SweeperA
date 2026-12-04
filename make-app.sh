@@ -232,7 +232,6 @@ else
     say "Done: build/SweeperA.app (for $FOR)"
     say ""
     say "Try it: open the build folder in Finder and double-click SweeperA."
-    say "It starts in Preview mode (the switch at the bottom of the sidebar): it only"
-    say "shows what it would do and moves nothing."
+    say "It always shows the list and asks before anything moves to the Trash."
     say "To make the file for Gumroad, run:   bash make-dmg.sh"
 fi

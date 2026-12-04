@@ -17,9 +17,9 @@ import QuickLookThumbnailing
 /// The requests the page may send (the first word after "sweepera api").
 /// Anything else is refused before the script is even started.
 let allowedRequests: Set<String> = [
-    "info", "set-preview", "scan", "apply", "trash-path", "apps",
+    "info", "scan", "apply", "trash-path", "apps",
     "optimize-list", "optimize-run", "analyze", "status", "runs", "undo",
-    "trash-folders", "empty-trash", "reveal", "open-trash", "open-preview-list", "open-fda",
+    "trash-folders", "empty-trash", "reveal", "open-trash", "open-fda",
     "files", "trash-files",
 ]
 

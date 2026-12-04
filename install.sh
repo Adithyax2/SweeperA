@@ -115,7 +115,7 @@ else
 fi
 
 say ""
-say "All set. SweeperA starts in PREVIEW mode: it only shows what it would do."
+say "All set. SweeperA always shows the list and asks before anything moves."
 say ""
 say "Try it first (changes nothing):"
 say "   ~/.local/bin/sweepera clean --dry-run"

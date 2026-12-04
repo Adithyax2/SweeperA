@@ -25,9 +25,6 @@ settings page. Turn SweeperA on there, then quit and reopen SweeperA.
 You can also skip this.
 
 HOW SWEEPERA KEEPS YOUR FILES SAFE
-- Preview mode is ON at the start: SweeperA only shows what it would do.
-  Turn it off with the "Preview mode" switch at the bottom of the
-  sidebar when you are ready.
 - It always shows the list and how much space it frees, and asks before
   anything moves. Untick anything you want to keep.
 - Everything goes to the Trash, into one "SweeperA <date>" folder per run.
@@ -42,5 +39,5 @@ USING IT FROM TERMINAL (optional)
 
 REMOVE SWEEPERA
 Drag SweeperA from Applications to the Trash. To also remove its settings
-and logs, type this in Terminal (turn preview mode off first):
+and logs, type this in Terminal (it asks first):
   /Applications/SweeperA.app/Contents/Resources/sweepera remove

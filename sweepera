@@ -2193,7 +2193,7 @@ cmd_remove() {
     if [ "$DRY_RUN" = "1" ]; then
         ui_info "Remove SweeperA (preview)" "PREVIEW ONLY: nothing was moved. This would move SweeperA itself to the Trash:$shown
 and take its lines back out of ~/.zshrc / ~/.bash_profile.
-To really remove it, turn preview mode OFF in the menu first, or type in Terminal:  $SS_CMD remove"
+To really remove it, type this in Terminal (without --dry-run):  $SS_CMD remove"
         return 0
     fi
     ui_confirm "Remove SweeperA" "This moves SweeperA itself to the Trash:$shown
@@ -3898,8 +3898,8 @@ EOF
 #  real output). Everything else goes to the error stream.
 #  Safety: all the usual checks still run. Nothing moves or is deleted unless
 #  the window adds "--confirmed", which it only does after you press the
-#  button in its "are you sure?" sheet. With Preview mode on, nothing moves
-#  even then: you get a preview answer instead.
+#  button in its "are you sure?" sheet. Without it you only get a preview
+#  answer: what would happen, with nothing changed.
 # =============================================================================
 API_PRINTED=0
 API_CONFIRMED=0
@@ -3980,15 +3980,7 @@ api_info() {
     if [ "$SS_TEST" != "1" ] && [ -d "$HOME/Library/Safari" ]; then
         if ls "$HOME/Library/Safari" > /dev/null 2>&1; then fda="true"; else fda="false"; fi
     fi
-    api_done "\"version\":$(jstr "$SS_VERSION"),\"preview\":$(preview_is_on && echo true || echo false),\"diskTotalKb\":$D_TOTAL,\"diskUsedKb\":$D_USED,\"diskFreeKb\":$D_FREE,\"fullDisk\":$fda,\"home\":$(jstr "$HOME"),\"test\":$(jbool "$SS_TEST")"
-}
-
-api_set_preview() {   # on|off
-    case "${1:-}" in
-        on | off) setting_set preview "$1" || api_fail "Could not save the setting." ;;
-        *) api_fail "Use: set-preview on (or off)" ;;
-    esac
-    api_done "\"preview\":$([ "$1" = "on" ] && echo true || echo false)"
+    api_done "\"version\":$(jstr "$SS_VERSION"),\"diskTotalKb\":$D_TOTAL,\"diskUsedKb\":$D_USED,\"diskFreeKb\":$D_FREE,\"fullDisk\":$fda,\"home\":$(jstr "$HOME"),\"test\":$(jbool "$SS_TEST")"
 }
 
 api_kind_cmd() {   # list kind -> the command name used in the history and in Undo
@@ -4375,13 +4367,10 @@ api_reveal() {   # path: show it in Finder
     api_done ""
 }
 
-api_open() {   # trash | preview-list | fda
+api_open() {   # trash | fda
     case "$1" in
         trash) [ "$SS_TEST" = "1" ] || /usr/bin/open "$TRASH_DIR" 2> /dev/null ;;
         fda) [ "$SS_TEST" = "1" ] || /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" 2> /dev/null ;;
-        preview-list)
-            [ -f "$SS_LOGDIR/last-preview.txt" ] || api_fail "There is no list yet. Press Preview first."
-            [ "$SS_TEST" = "1" ] || /usr/bin/open -e "$SS_LOGDIR/last-preview.txt" 2> /dev/null || api_fail "Could not open the list." ;;
     esac
     api_done ""
 }
@@ -4398,13 +4387,13 @@ api_main() {
         esac
     done
     set -- ${args[@]+"${args[@]}"}
-    # Preview mode (or no "are you sure?" yet) means: show what would happen, change nothing.
-    if [ "$DRY_RUN" = "1" ] || preview_is_on || [ "$API_CONFIRMED" != "1" ]; then DRY_RUN=1; else DRY_RUN=0; fi
+    # No "are you sure?" yet means: show what would happen, change nothing.
+    # (An old "preview=on" line in settings.txt is ignored: SweeperA has no Preview mode any more.)
+    if [ "$DRY_RUN" = "1" ] || [ "$API_CONFIRMED" != "1" ]; then DRY_RUN=1; else DRY_RUN=0; fi
     verb="${1:-}"
     [ $# -gt 0 ] && shift
     case "$verb" in
         info) api_info ;;
-        set-preview) api_set_preview "$@" ;;
         scan) api_scan "$@" ;;
         apply) api_apply "$@" ;;
         trash-path) [ $# -le 1 ] || api_fail "Please give one path."; api_trash_path analyze "$@" ;;
@@ -4421,7 +4410,6 @@ api_main() {
         empty-trash) cmd_empty_trash ;;
         reveal) api_reveal "$@" ;;
         open-trash) api_open trash ;;
-        open-preview-list) api_open preview-list ;;
         open-fda) api_open fda ;;
         *) api_fail "Unknown request: ${verb:-(none)}" ;;
     esac
@@ -4434,15 +4422,10 @@ api_main() {
 # =============================================================================
 #  MENUS
 # =============================================================================
-preview_is_on() { [ "$(setting_get preview on)" = "on" ]; }
-
 # Run one menu choice in its own sub-shell, so the menu always comes back.
+# (Started with --dry-run, every choice only shows what it would do.)
 menu_run() {   # command-function [args]
-    local forced="$MENU_FORCED_DRY"
-    (
-        if [ "$forced" = "1" ] || preview_is_on; then DRY_RUN=1; else DRY_RUN=0; fi
-        "$@"
-    )
+    ( "$@" )
     if [ "$GUI" != "1" ]; then
         printf '\n%s' "Press Return to go back to the menu..."
         read -r _ || true
@@ -4496,17 +4479,12 @@ more_menu() {
 }
 
 main_menu() {
-    MENU_FORCED_DRY="$DRY_RUN"
-    local c mode items
-    while :; do
-        if [ "$MENU_FORCED_DRY" = "1" ] || preview_is_on; then
-            mode="Preview mode is ON: SweeperA only shows what it would do. Nothing is moved."
-        else
-            mode="Preview mode is OFF: after you confirm, items really move to the Trash."
-        fi
-        c=$(ui_choose_one "$SS_APP $SS_VERSION" "Free space safely. Everything goes to the Trash first, and you confirm every step.
+    local c mode=""
+    [ "$DRY_RUN" = "1" ] && mode="
 
-$mode" "Open" \
+Started with --dry-run: SweeperA only shows what it would do. Nothing is moved."
+    while :; do
+        c=$(ui_choose_one "$SS_APP $SS_VERSION" "Free space safely. Everything goes to the Trash first, and you confirm every step.$mode" "Open" \
             "Clean - caches, logs and leftovers" \
             "Uninstall - remove apps and their leftovers" \
             "Optimize - refresh caches, fix small problems" \
@@ -4516,7 +4494,6 @@ $mode" "Open" \
             "Installers - old .dmg and .pkg files" \
             "Undo - put things back from the Trash" \
             "Empty Trash - free the space for real" \
-            "Turn preview mode $(if preview_is_on; then echo OFF; else echo ON; fi)" \
             "More...")
         case "$c" in
             1) menu_run cmd_clean ;;
@@ -4528,15 +4505,7 @@ $mode" "Open" \
             7) menu_run cmd_installer ;;
             8) menu_run cmd_undo ;;
             9) menu_run cmd_empty_trash ;;
-            10)
-                if preview_is_on; then
-                    ui_confirm "Preview mode" "Turn preview mode OFF?
-From now on, after you confirm, items really move to the Trash (you can still Undo)." "turn it off" &&
-                        setting_set preview off
-                else
-                    setting_set preview on
-                fi ;;
-            11) more_menu ;;
+            10) more_menu ;;
             *) return 0 ;;
         esac
     done

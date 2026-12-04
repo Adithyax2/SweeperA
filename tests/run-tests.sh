@@ -205,13 +205,15 @@ check "with everything ticked: ._ and .DS_Store files moved" 'gone "$V/Footage/.
 check "the real footage still stayed" 'exists "$V/Footage/clip.mov"'
 
 echo
-echo "12. The menu starts in preview mode"
+echo "12. The menu asks before anything moves (there is no Preview mode any more)"
 mkbig "$L/Caches/com.example.menutest/x" 9000
 snapshot "$ROOT/before.txt"
 run "1\n\n\n\n"
 snapshot "$ROOT/after.txt"
-check "menu -> Clean only previews at first" 'out_has "Preview mode is ON" && out_has "PREVIEW ONLY"'
-check "menu preview changed no file" 'cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
+check "the menu has no Preview mode" '! out_has "review mode" && ! out_has "PREVIEW ONLY"'
+check "menu -> Clean without \"yes\" changed no file" 'cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
+run "1\n\nyes\n\n"
+check "menu -> Clean with \"yes\" moves to the Trash" 'in_trash "$L/Caches/com.example.menutest"'
 
 echo
 echo "13. Other commands run without errors"
@@ -230,7 +232,7 @@ check "a drive outside the sandbox is refused" '! out_has "Moved"'
 check "osascript (dialogs) was never needed in Terminal mode" '[ ! -s "$ROOT/osascript.log" ] || ! grep -q "display dialog" "$ROOT/osascript.log"'
 
 echo
-echo "15. Preview mode also covers Remove and Tab completion"
+echo "15. --dry-run also covers Remove and Tab completion"
 mkbig "$H/.local/bin/sweepera" 2000
 snapshot "$ROOT/before.txt"
 run "yes\n" remove --dry-run
@@ -325,23 +327,22 @@ mkbig "$L/Caches/com.example.apitester/c" 9000
 
 api info
 check "info answers with one line of valid JSON" 'json_valid && api_has "\"ok\":true" && api_has "\"test\":true"'
+check "info has no Preview mode" '! api_has "\"preview\""'
 api set-preview on
-check "set-preview on is saved" 'api_has "\"preview\":true" && grep -q "^preview=on" "$L/Application Support/SweeperA/settings.txt"'
+check "the old set-preview request is gone" 'json_valid && api_has "\"ok\":false"'
 api scan clean
 check "scan clean lists groups as valid JSON" 'json_valid && api_has "\"groups\":[{" && api_has "~/Library/Caches/com.example.apitest"'
 check "scan clean leaves out protected and never-touch items" '! api_has "com.example.keepme" && ! api_has "onepassword" && ! api_has "Keychains"'
 GID=$(group_of "~/Library/Caches/com.example.apitest"); ALL=$(all_groups)
 check "the scan gives group numbers" '[ -n "$GID" ] && [ -n "$ALL" ]'
 snapshot "$ROOT/before.txt"
-api apply clean "$ALL" --confirmed
-snapshot "$ROOT/after.txt"
-check "Preview mode on: even a confirmed apply only previews" 'api_has "\"preview\":true" && cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
-api set-preview off
 api apply clean "$ALL"
 snapshot "$ROOT/after.txt"
-check "Preview mode off, no --confirmed: still only a preview" 'api_has "\"preview\":true" && cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
+check "no --confirmed: only a preview, nothing moves" 'api_has "\"preview\":true" && cmp -s "$ROOT/before.txt" "$ROOT/after.txt"'
+# A Mac that had an older SweeperA may still have "preview=on" saved. It must not stop a confirmed move.
+printf 'preview=on\n' >> "$L/Application Support/SweeperA/settings.txt"
 api apply clean "$GID" --confirmed
-check "confirmed apply moves only the ticked group" 'api_has "\"moved\":" && in_trash "$L/Caches/com.example.apitest" && exists "$L/Caches/com.example.keepme"'
+check "confirmed apply moves only the ticked group (an old preview=on is ignored)" 'api_has "\"moved\":" && in_trash "$L/Caches/com.example.apitest" && exists "$L/Caches/com.example.keepme"'
 api apply clean "$GID" --confirmed
 check "the same scan can't be used twice" 'api_has "\"ok\":false" && api_has "scan again"'
 # A fresh cache, so the next scan has something in it (earlier parts cleaned the rest).
@@ -467,13 +468,8 @@ api trash-folders
 check "trash-folders lists SweeperA's folders in the Trash" 'json_valid && api_has "\"folders\":[{"'
 api empty-trash
 check "empty-trash without --confirmed deletes nothing" 'json_valid && api_has "\"preview\":true" && ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1'
-api set-preview on
-api empty-trash --confirmed
-check "Preview mode on: empty-trash --confirmed deletes nothing" 'api_has "\"preview\":true" && ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1'
-api set-preview off
 api empty-trash --confirmed
 check "empty-trash --confirmed deletes only SweeperA's folders" 'json_valid && api_has "\"preview\":false" && ! ls -d "$H/.Trash/SweeperA "* > /dev/null 2>&1 && exists "$H/.Trash/my own file.txt"'
-api set-preview on
 
 echo
 echo "Result: $PASS passed, $FAIL failed."

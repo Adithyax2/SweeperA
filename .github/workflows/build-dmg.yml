@@ -73,7 +73,7 @@ jobs:
 
       # A look at the real app on a real Mac: opens the app from the .dmg three
       # times (light look, dark look, Status section) and takes a screenshot.
-      # It only looks: Preview mode is on and nothing is clicked. This is
+      # It only looks: nothing is clicked, so nothing moves. This is
       # GitHub's own throwaway Mac. If screenshots aren't allowed, it is skipped.
       - name: Take screenshots of the app (optional)
         id: shots

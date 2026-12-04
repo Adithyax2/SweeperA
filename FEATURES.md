@@ -9,7 +9,7 @@ SweeperA is our own cleaner. We wrote it from scratch and copied no Mole code. I
 | | Mole | SweeperA |
 |---|---|---|
 | Where removed files go | `clean`, `purge` and `installer` delete files for good. | Everything goes to the Trash first, into one folder per run named "SweeperA" plus the date and time. Only `sweepera empty-trash` deletes for good. |
-| Before anything is removed | `mo clean` starts removing at once. You only see a list first if you add `--dry-run`. | Every command shows a list first. You can untick items, then it asks you to confirm. In the menu and the app, preview mode is on at the start, so nothing moves until you turn it off. |
+| Before anything is removed | `mo clean` starts removing at once. You only see a list first if you add `--dry-run`. | Every command shows a list first. You can untick items, then it asks you to confirm. |
 | Changing your mind | No undo. | `sweepera undo` puts a whole run back where it was. |
 
 ---
@@ -36,7 +36,7 @@ SweeperA is our own cleaner. We wrote it from scratch and copied no Mole code. I
 
 | Mole command | What it does | What Mole deletes or changes | SweeperA |
 |---|---|---|---|
-| `mo` | Opens a menu with the 5 main jobs | Nothing by itself | **Changed**: `sweepera` opens a bigger menu plus a "More..." menu. Preview mode is on at the start. |
+| `mo` | Opens a menu with the 5 main jobs | Nothing by itself | **Changed**: `sweepera` opens a bigger menu plus a "More..." menu. |
 | `mo clean` | Frees space: caches, logs, leftovers (499 kinds of items) | Deletes for good, and empties your Trash. System files need the password. | **Changed**: `sweepera clean`. To the Trash, list first. 37 of the 499 rows are left out or only shown as a tip. |
 | `mo uninstall` | Removes apps and their leftovers | Moves to the Trash (for good with `--permanent`). Also quits the app and tidies the Dock, login items and Homebrew. Never removes system-wide files. | **Changed**: `sweepera uninstall`. Always the Trash. You quit the app yourself. No Dock, login item or Homebrew steps. It also offers system-wide files, unticked when they need the password. |
 | `mo optimize` | Runs 19 maintenance tasks | Deletes some files for good, changes settings, compacts databases. Some tasks need the password. | **Changed**: `sweepera optimize`. You tick the tasks. Files go to the Trash; databases get a backup copy first. |
@@ -74,14 +74,14 @@ SweeperA is our own cleaner. We wrote it from scratch and copied no Mole code. I
 **What it deletes / changes.** Nothing by itself. Once you pick an item, the menu closes and that command runs. The menu also checks online for a new Mole version in the background (once a day).
 
 **In SweeperA: changed.** Type `sweepera` (Terminal menu), or open the SweeperA app (one window with tabs).
-- The app window's sections (in the sidebar): Clean (with Installer files and Build folders), Apps (uninstall, with a Drag apps here box and a Leftovers of deleted apps card), Optimize, Analyze (with Old downloads and Big files), Files (every file sorted by type), Status, Undo (with Empty SweeperA's Trash folders). A Light / Dark / Auto switch and the Preview mode switch sit at the bottom of the sidebar. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
-- Terminal menu: Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, Turn preview mode on/off, More...
+- The app window's sections (in the sidebar): Clean (with Installer files and Build folders), Apps (uninstall, with a Drag apps here box and a Leftovers of deleted apps card), Optimize, Analyze (with Old downloads and Big files), Files (every file sorted by type), Status, Undo (with Empty SweeperA's Trash folders). A Light / Dark / Auto switch sits at the bottom of the sidebar. The window has the same jobs as the Terminal menu, but History, external drives, the Protected list and the other More... items are only in Terminal for now.
+- Terminal menu: Clean, Uninstall, Optimize, Analyze, Status, Purge, Installers, Undo, Empty Trash, More...
 - More... menu: History, Undo, Clean an external drive, Protected list, Project folders for Purge, Touch ID, Slim (experimental), Tab completion, Update, Remove SweeperA, Help.
-- Preview mode is ON the first time. While it is on, commands only show what they would do. Turning it off asks you to confirm. It stays off until you turn it on again.
+- There is no Preview mode (earlier versions had one). Every command still shows its list first and asks before anything moves. To only look, add `-n` in Terminal.
 - After a command you come back to the menu (Mole closes).
 - No online update check and no key shortcuts.
 - Options that work with any command: `-n` or `--dry-run` (preview) and `--debug`. Also `-h` or `--help` (help) and `--version`.
-- When you type a command yourself in Terminal (not from the menu), preview is off unless you add `-n`. You still see the list and confirm.
+- Without `-n` you still see the list and confirm.
 - It won't run with `sudo` in front. It asks for the password itself, once, when needed.
 
 ---
@@ -551,7 +551,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 **In SweeperA: changed.** `sweepera completion`
 - zsh and bash only. No fish, no printed setup text.
 - Adds 3 lines to `~/.zshrc` or `~/.bash_profile` after saving a backup copy.
-- It asks first. In preview mode (or with `--dry-run`) it only says what it would add.
+- It asks first. With `--dry-run` it only says what it would add.
 
 ---
 
@@ -578,7 +578,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 **In SweeperA: changed.** `sweepera remove`
 - Moves the `sweepera` command, the SweeperA app, its settings folder (protected list, settings, undo records) and its log folder (history) to the Trash, in one "SweeperA (date)" folder.
 - Removes its lines from `~/.zshrc` and `~/.bash_profile` (backup kept).
-- Asks first. In preview mode (or with `--dry-run`) it only shows what it would move. After removal, `sweepera undo` is gone too; you can still drag items back from the Trash by hand.
+- Asks first. With `--dry-run` it only shows what it would move. After removal, `sweepera undo` is gone too; you can still drag items back from the Trash by hand.
 
 ---
 
@@ -618,7 +618,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 | Debug log | Extra detail with `--debug` | `~/Library/Logs/SweeperA/debug.log`. |
 | `/etc/pam.d/sudo_local` | Touch ID setting | Same file. |
 | `/Library/MoleTrashStaging` | A system folder Mole uses to move admin files to the Trash | None. SweeperA moves admin files after one password prompt. |
-| Hidden switches (environment variables, e.g. `MOLE_DELETE_MODE`) | Change behaviour without options | None for normal use. Preview mode is saved in `settings.txt`. |
+| Hidden switches (environment variables, e.g. `MOLE_DELETE_MODE`) | Change behaviour without options | None for normal use. |
 | (none) | Undo records | `~/Library/Application Support/SweeperA/runs/`, one file per run. |
 
 ---
@@ -636,17 +636,16 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 **Empty the Trash: `sweepera empty-trash`**
 - Lists SweeperA's folders in your Trash and how much space they hold, then asks you to confirm. It can't be undone. It shows free space before and after.
 - Only SweeperA's own folders. Anything else in your Trash is left alone (Finder's Empty Trash is there for that).
-- Preview mode is respected.
+- With `--dry-run` it only shows what it would empty.
 - It only clears SweeperA folders in your home Trash, not those on external drives.
 
 **Protected list: `sweepera protect`**
 - Show, add, remove, or edit the list in TextEdit. One file or folder per line. `~` and `*` work, for example `~/Library/Caches/com.adobe.*`.
 - Every command skips anything on it. `sweepera clean --whitelist` and `sweepera optimize --whitelist` open it too.
 
-**Preview mode**
-- On at the start, in the menu and the app. Turn it off in the main menu (it asks first).
-- While on, clean, uninstall, optimize, purge, installer, analyze, slim, touchid, empty-trash, completion and remove only show what they would do.
-- Undo and protect still work in preview mode, because they only put things back or change SweeperA's own list. Undo asks first.
+**Preview (`--dry-run`)**
+- There is no Preview mode switch any more, in the menu or the app. Every command still shows its list first and asks before anything moves.
+- In Terminal, add `-n` or `--dry-run` to clean, uninstall, optimize, purge, installer, slim, touchid, empty-trash, completion or remove, and it only shows what it would do.
 
 **Never-touch list**: built in and can't be changed. See "How `sweepera clean` works" in section 2.
 
