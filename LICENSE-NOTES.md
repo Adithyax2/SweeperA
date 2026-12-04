@@ -40,7 +40,7 @@ In plain words: you can sell a GPL app, but you can't stop people from passing i
 | **A. Your own license** ("you may use this on your own Macs, don't resell it") | You control sharing. | You rely on "no Mole code was copied" being true, which it is today. Keep it that way. |
 | **B. GPL-3.0, same as Mole** | Zero doubt about Mole at all. You can still sell it. | Buyers may legally share it. (SweeperA is a readable script anyway, so they can already see the code.) |
 
-My suggestion: **Option A is fine** as long as nobody pastes Mole code into SweeperA later. If you or a helper ever copy code from Mole, switch to Option B (or only copy from a Mole version from before 11 June 2026, which is MIT: then you just keep Mole's MIT copyright notice in a credits file).
+**Chosen on 4 December 2026: Option B, GPL-3.0.** The `LICENSE` file holds it, and the GitHub repository is public. Code copied from Mole would now also be allowed, as long as Mole's copyright notice is kept with it.
 
 ## 4. The name rule (this one applies to you)
 
@@ -68,7 +68,7 @@ Mole's README asks forks to "credit Mole as the upstream source". SweeperA isn't
 ## 6. Before you sell: a short checklist
 
 1. **Check the name "SweeperA" is free.** Search the Mac App Store, Gumroad, Google, and the trademark search for your country (in India: the IP India public search). If someone already sells a "SweeperA", pick another name. The name only appears in the script, the installer and the docs, so it's easy to change.
-2. **Pick Option A or B above** and add a `LICENSE` file that says which. (Not added yet, because it's your choice.)
+2. ~~Pick Option A or B above.~~ Done: Option B, GPL-3.0 (the `LICENSE` file).
 3. **Test on your own Mac first** (see README.md, "How to test it safely"). Nothing on the Mac side has been tested yet.
 4. Say clearly on the product page: "Moves files to the Trash. Shows you everything first." Only list the macOS versions you have actually tested it on (for example "Tested on macOS 15, Apple Silicon").
 5. Keep a "no warranty" line, e.g. "Provided as is. Always keep a backup (Time Machine) before cleaning."

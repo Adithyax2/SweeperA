@@ -223,12 +223,13 @@ In Terminal: `sweepera remove` (or, if you only have the app, `/Applications/Swe
 | `tests/fake-mac.sh` | Builds that fake Mac (used by the test kit and the window test). |
 | `tests/ui-dev-server.py` | Shows the app window in a normal web browser, connected to the engine running on a fake Mac (for trying the window on any computer: `python3 tests/ui-dev-server.py`, then open http://127.0.0.1:8765). Your real files are never used. |
 | `FEATURES.md` | Every Mole command and option in plain English, and what SweeperA does with each. |
+| `LICENSE` | SweeperA's license: the GNU GPL, version 3 (see "License" at the end). |
 | `LICENSE-NOTES.md` | Mole's license, what it means for selling SweeperA, and the credit text. |
 | `README.md` | This file. |
 
 ## Selling it
 
-Short version: you can sell SweeperA on Gumroad. It contains no Mole code. Don't use the name "Mole" or its logo in the product name, title or ads. Before selling: check the name "SweeperA" isn't taken, pick a license, and test on your Mac (above). Details and a ready credit text: LICENSE-NOTES.md.
+Short version: you can sell SweeperA on Gumroad. It contains no Mole code. Don't use the name "Mole" or its logo in the product name, title or ads. Before selling: check the name "SweeperA" isn't taken, and test on your Mac (above). SweeperA is open source under GPL-3.0 (see "License" at the end): you can sell the ready-made app, but buyers may share it, and anyone may build it from this code for free. Details and a ready credit text: LICENSE-NOTES.md.
 
 ## Make a .dmg to sell
 
@@ -250,15 +251,23 @@ A buyer who installs from the .dmg gets the app. They can still use the Terminal
 
 ### Or let GitHub make the .dmg (no Mac Terminal needed)
 
-This folder is also a **private** GitHub repository. Each time a change is uploaded to it, one of GitHub's Mac computers runs the safety tests and then `make-dmg.sh` (the file `.github/workflows/build-dmg.yml` tells it how).
+This folder is also a **public** GitHub repository (github.com/Adithyax2/SweeperA). Each time a change is uploaded to it, one of GitHub's Mac computers runs the safety tests and then `make-dmg.sh` (the file `.github/workflows/build-dmg.yml` tells it how).
 
 - **To get the .dmg:** on github.com, open the repository, click **Actions**, then the newest green run. Scroll down to **Artifacts** and click **SweeperA-dmg**. You get a .zip with the .dmg inside.
 - **To build again without changing anything:** go to **Actions**, click **Build the .dmg**, then **Run workflow**.
 - **If a run stops with "The job was not acquired by Runner"**, GitHub had no Apple-chip Mac free. Click **Run workflow** again and pick **macos-15-intel** under "Which Mac to build on". The .dmg made there works on both Apple-chip and Intel Macs.
 - **A red run** means a safety test or the build failed, so no .dmg was saved. Click the run to see why. (When a test fails, the run keeps a **test-sandbox** download instead. It holds only the fake test files and helps find the problem.)
-- Mac build time on private repositories comes out of GitHub's free monthly minutes, and each run uses some of them. Your plan's limits are under GitHub **Settings > Billing**.
+- Because the repository is public, anyone signed in to GitHub can download these .dmg files too, and GitHub's standard Mac builds don't use up your free monthly minutes.
 - The same "Apple could not verify SweeperA" warning applies: the GitHub build is not notarized either.
 
 ## Credits
 
 SweeperA is an independent app. It is not made by, approved by, or connected to the Mole project. Thanks to Mole by tw93 (github.com/tw93/Mole, GPL-3.0), whose open-source code we studied to learn where macOS apps keep their caches. SweeperA contains no Mole code.
+
+## License
+
+Copyright (C) 2026 Adithya.G
+
+SweeperA is free, open-source software under the **GNU General Public License, version 3** (GPL-3.0). You may use it, change it, share it and even sell it. Any copy you share, changed or not, must stay under GPL-3.0 and come with its source code. The full text is in the `LICENSE` file.
+
+SweeperA comes with **no warranty**. Always keep a backup (Time Machine) before cleaning.
