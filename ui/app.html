@@ -86,6 +86,14 @@ body.native .lights,body.native .caption{display:none}
 .item:hover{background:var(--hover)}
 .item.on{color:#fff;font-weight:500}
 .item.on:hover{background:transparent}
+/* After something moves to the Trash: the Undo item glows a few times, and a blue dot stays on it
+   until Undo is opened. So people know they can put things back, without a pop-up to click away. */
+.item.hint::after{content:'';position:absolute;inset:-1px;border-radius:10px;pointer-events:none;opacity:0;
+  box-shadow:0 0 0 2px var(--accent),0 0 16px 3px var(--accent);animation:hintGlow 1.1s ease-in-out 4 both}
+.item .hdot{display:none;margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.item.on .hdot{background:#fff;box-shadow:none}
+.item.hasnew .hdot{display:block}
+@keyframes hintGlow{50%{opacity:1}}
 .navsel{position:absolute;left:0;right:0;top:0;height:32px;border-radius:9px;background:var(--accent);box-shadow:0 1px 3px rgba(0,80,200,.25),inset 0 1px 0 rgba(255,255,255,.16);z-index:0;transition:transform .5s var(--spring)}
 .sym{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.1),0 1px 1.5px rgba(0,0,0,.14)}
 .sfoot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
@@ -119,14 +127,14 @@ body.native .lights,body.native .caption{display:none}
 .flag.off{opacity:0;transform:scale(.85)}
 .body{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
-.view.on{display:flex;animation:viewIn .5s var(--smooth) both}
+.view.on{display:flex;animation:viewIn .28s var(--smooth) both}
 
 /* ---------- big centre screens ---------- */
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px 44px;overflow:auto}
-.center > *{animation:rise .6s var(--smooth) both}
-.center > :nth-child(2){animation-delay:.06s}.center > :nth-child(3){animation-delay:.1s}.center > :nth-child(4){animation-delay:.14s}
-.center > :nth-child(5){animation-delay:.18s}.center > :nth-child(n+6){animation-delay:.22s}
-.center > .hero{animation:pop .75s var(--spring) both}
+.center > *{animation:rise .32s var(--smooth) both}
+.center > :nth-child(2){animation-delay:.03s}.center > :nth-child(3){animation-delay:.05s}.center > :nth-child(4){animation-delay:.07s}
+.center > :nth-child(5){animation-delay:.09s}.center > :nth-child(n+6){animation-delay:.11s}
+.center > .hero{animation:pop .42s var(--spring) both}
 .hero{position:relative;width:144px;height:144px;display:grid;place-items:center;flex:none}
 .hero .ic{width:104px;height:104px;border-radius:24px;display:grid;place-items:center;
   box-shadow:0 16px 34px -12px var(--glow),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.08)}
@@ -214,7 +222,7 @@ details.failed summary{cursor:pointer;color:var(--amber-ink);font-size:12px;text
 .paths .in{padding:0 14px 10px 46px;font-size:11px;color:var(--label3);line-height:1.8;font-variant-numeric:tabular-nums}
 .paths .pl{display:flex;justify-content:space-between;gap:16px}
 .paths .pl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.intro .row,.intro .run,.intro .fold{animation:rise .5s var(--smooth) both}
+.intro .row,.intro .run,.intro .fold{animation:rise .3s var(--smooth) both}
 /* Mac-style checkbox: the tick draws itself */
 .box{width:16px;height:16px;border-radius:4.5px;background:var(--cbg);box-shadow:inset 0 0 0 1px var(--cline),0 1px 1px rgba(0,0,0,.04);display:grid;place-items:center;flex:none;
   transition:background .2s,box-shadow .2s,transform .3s var(--spring)}
@@ -257,7 +265,7 @@ img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
 /* The cover that shows while an app is dragged over the window */
 /* The big "Drag apps here" box under the app list, with the + button (like Finder's "or choose") */
 .dropbox{margin:14px 0 4px;padding:22px 20px 24px;border-radius:16px;border:2px dashed var(--track);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
-  transition:border-color .25s,background .25s,transform .45s var(--spring);animation:rise .5s var(--smooth) .08s both}
+  transition:border-color .25s,background .25s,transform .45s var(--spring);animation:rise .3s var(--smooth) .04s both}
 .dropbox:hover{border-color:var(--acc-line)}
 .dropbox.hot{border-color:var(--accent);background:var(--acc-soft);transform:scale(1.01)}
 .dropbox .or{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label3)}
@@ -269,7 +277,7 @@ img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
 .plus:active{transform:scale(.92)}
 .plus svg{stroke:#fff}
 .dropbox.hot .plus{transform:scale(1.12)}
-.lcard{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--group);box-shadow:var(--shadow);animation:rise .5s var(--smooth) both}
+.lcard{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--group);box-shadow:var(--shadow);animation:rise .3s var(--smooth) both}
 .lcard .lic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#c9c3ff,#8a7dff 55%,#5b4fe0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.1)}
 .lcard .lic svg{stroke:#fff}
 .lcard b{display:block;font-size:13px;font-weight:600}
@@ -323,7 +331,7 @@ img.applogo{object-fit:contain;box-shadow:none;background:none;border-radius:0}
 .tm{position:relative;flex:1}
 .tile{position:absolute;border-radius:9px;padding:8px;color:#fff;font-size:12px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;
   background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 65%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1);
-  transition:filter .15s,box-shadow .2s;animation:tileIn .55s var(--smooth) both}
+  transition:filter .15s,box-shadow .2s;animation:tileIn .3s var(--smooth) both}
 .tile:hover{filter:brightness(1.08) saturate(1.05)}
 .tile b{font-weight:600;display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .tile b svg{width:13px;height:13px;stroke:#fff;opacity:.9;flex:none}
@@ -376,7 +384,7 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .flist .empty{border-top:1px solid var(--sep)}
 .list.flist{overflow:visible}
 .flist .fh{border-radius:12px 12px 0 0}
-.flist.intro{animation:rise .4s var(--smooth) both}
+.flist.intro{animation:rise .25s var(--smooth) both}
 .fnote b{color:var(--label2);font-weight:600}
 .kindrow{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:26px;max-width:620px}
 .kindrow span{display:flex;flex-direction:column;align-items:center;gap:6px;width:66px;font-size:11px;color:var(--label2)}
@@ -389,9 +397,9 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 /* ---------- Status (widgets) ---------- */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:2px}
 @media (max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
-.card{background:var(--group);border-radius:16px;box-shadow:var(--shadow);padding:13px 15px;min-height:128px;display:flex;flex-direction:column;animation:rise .55s var(--smooth) both}
-.card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
-.card:nth-child(5){animation-delay:.16s}.card:nth-child(6){animation-delay:.2s}.card:nth-child(7){animation-delay:.24s}
+.card{background:var(--group);border-radius:16px;box-shadow:var(--shadow);padding:13px 15px;min-height:128px;display:flex;flex-direction:column;animation:rise .3s var(--smooth) both}
+.card:nth-child(2){animation-delay:.02s}.card:nth-child(3){animation-delay:.04s}.card:nth-child(4){animation-delay:.06s}
+.card:nth-child(5){animation-delay:.08s}.card:nth-child(6){animation-delay:.1s}.card:nth-child(7){animation-delay:.12s}
 .card.w2{grid-column:span 2}
 .card .k{font-size:12px;font-weight:600;color:var(--label2);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .badge{font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--fill2);color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -410,7 +418,7 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .macrow .sym{width:46px;height:46px;border-radius:11px}
 .macrow .v{font-size:19px}
 .macrow .chipname{font-size:12px;color:var(--label2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.proc{margin:14px 0 0;background:var(--group);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;animation:rise .55s var(--smooth) .28s both}
+.proc{margin:14px 0 0;background:var(--group);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;animation:rise .3s var(--smooth) .12s both}
 .proc table{width:100%;border-collapse:collapse;font-size:12.5px}
 .proc th{text-align:left;font-weight:600;font-size:11px;color:var(--label3);padding:9px 14px;border-bottom:1px solid var(--sep)}
 .proc td{padding:7px 14px;border-top:1px solid var(--sep);font-weight:500}
@@ -465,10 +473,10 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .win.launching .side{pointer-events:none}
 .launch{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px 44px}
 .launch.on{display:flex}
-.launch.out{opacity:0;transition:opacity .34s ease-out;pointer-events:none}
-.launch > *{animation:rise .6s var(--smooth) both}
-.launch > :nth-child(2){animation-delay:.08s}.launch > :nth-child(3){animation-delay:.12s}.launch > :nth-child(4){animation-delay:.16s}
-.launch > .space{animation:pop .7s var(--spring) both}
+.launch.out{opacity:0;transition:opacity .22s ease-out;pointer-events:none}
+.launch > *{animation:rise var(--pop,.38s) var(--smooth) both}
+.launch > :nth-child(2){animation-delay:.03s}.launch > :nth-child(3){animation-delay:.05s}.launch > :nth-child(4){animation-delay:.07s}
+.launch > .space{animation:pop var(--pop,.38s) var(--spring) both}
 .launch .big{margin-top:22px}
 .launch .lede{margin-top:10px}
 /* The words always sit on top of the pictures, so nothing can ever cover them. */
@@ -478,42 +486,47 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
   background:radial-gradient(120% 80% at 50% 115%,rgba(64,110,255,.55) 0%,rgba(64,110,255,0) 60%),linear-gradient(180deg,#04071a 0%,#0b1440 58%,#18297a 100%);
   box-shadow:0 26px 60px -20px rgba(8,28,110,.6),inset 0 0 0 .5px rgba(255,255,255,.1)}
 /* Smoothness: everything that moves only changes transform or opacity (no blur, no size changes),
-   and big pieces get their own layer when the scene opens, not in the middle of liftoff. */
+   each moving piece is its own layer from the start, and nothing is redrawn during liftoff.
+   How long each part takes comes from the size being moved (--ign, --lift, --landT: see showPlan). */
 .stars{position:absolute;left:0;right:0;top:-100%;height:200%;z-index:0;will-change:transform}
+.stars > div,.stars .tw{position:absolute;inset:0;will-change:opacity}
 .stars i,.hero .sp > i{position:absolute;width:2px;height:2px;border-radius:1px;background:#fff;opacity:.85}
-.stars i.t,.hero .sp > i{animation:twinkle 2.8s ease-in-out infinite}
-.stars i{transform-origin:50% 100%;transition:transform .45s ease-in,opacity .3s}
+.hero .sp > i{animation:twinkle 2.8s ease-in-out infinite}
 .stars i.b{width:3px;height:3px;border-radius:2px;box-shadow:0 0 6px 1px rgba(160,205,255,.75)}
-/* Liftoff: the stars stretch into streaks and the sky slides down, gently speeding up. */
-.space.go .stars{transform:translateY(50%);transition:transform 1.6s cubic-bezier(.5,0,.75,.5)}
-.space.go .stars i{transform:scale(.75,11);opacity:.55;animation:none;box-shadow:none;background:linear-gradient(rgba(255,255,255,0),#fff)}
-.space.go .stars i.b{transform:scale(.5,7)}
+/* Some stars twinkle together, as one layer (one change per frame, not one per star). */
+.stars .tw{animation:twinkle 2.8s ease-in-out infinite}.stars .tw + .tw{animation-duration:3.7s;animation-delay:-1.6s}
+/* At liftoff the dots fade into streaks drawn in advance, and the sky slides down, gently speeding up. */
+.stars .streaks{opacity:0}
+.stars .streaks i{width:1.5px;height:24px;margin-top:-22px;border-radius:1px;opacity:.6;background:linear-gradient(rgba(255,255,255,0),#fff)}
+.space.go .stars{transform:translateY(50%);transition:transform var(--lift,1.6s) cubic-bezier(.5,0,.75,.5)}
+.space.go .stars .dots{opacity:0;transition:opacity .2s}
+.space.go .stars .streaks{opacity:1;transition:opacity .2s}
+/* The ground (planet and pad) is one layer the size of the picture, so the big planet costs nothing. */
+.ground{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .planet{position:absolute;left:50%;top:calc(100% - 50px);width:1100px;height:1100px;margin-left:-550px;border-radius:50%;z-index:1;
   background:radial-gradient(52% 6% at 50% 0,#6fd3ff 0%,#2d6cf0 45%,rgba(45,108,240,0) 100%),radial-gradient(circle at 50% 0,#1f4fd0 0%,#13307f 14%,#0a1a4e 32%);
   box-shadow:0 0 34px 8px rgba(90,200,250,.42),inset 0 1.5px 0 rgba(255,255,255,.45)}
 .pad{position:absolute;left:50%;bottom:50px;width:104px;height:10px;margin-left:-52px;z-index:2;border-radius:3px 3px 1px 1px;
   background:linear-gradient(#9aa3b4,#4d5466);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
-.pad i{position:absolute;top:-6px;width:5px;height:5px;border-radius:50%;background:#ff453a;box-shadow:0 0 8px 2px rgba(255,69,58,.75);animation:blink 1.1s ease-in-out infinite}
+.pad i{position:absolute;top:-6px;width:5px;height:5px;border-radius:50%;background:#ff453a;box-shadow:0 0 8px 2px rgba(255,69,58,.75);animation:blink 1.1s ease-in-out infinite;will-change:opacity}
 .pad i:first-child{left:6px}.pad i:last-child{right:6px;animation-delay:.55s}
-.space .planet,.space .pad,.space .smoke,.space .rocket{will-change:transform}
-.space .planet,.space .pad,.space .smoke{transition:transform 1.6s cubic-bezier(.5,0,.75,.5)}
-.space.go .planet,.space.go .pad,.space.go .smoke{transform:translateY(170px)}
+.space .ground,.space .smoke,.space .rocket{will-change:transform}
+.space.go .ground,.space.go .smoke{transform:translateY(170px);transition:transform var(--lift,1.6s) cubic-bezier(.5,0,.75,.5)}
 .rocket{position:absolute;left:50%;bottom:44px;width:72px;height:144px;margin-left:-36px;z-index:3}
 .rocket svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-.flame{position:absolute;left:50%;top:123px;width:26px;height:62px;margin-left:-13px;transform-origin:50% 0;transform:scale(.2,0);opacity:0;transition:transform .35s var(--smooth),opacity .2s}
-.flame i{position:absolute;inset:0;border-radius:50% 50% 50% 50%/22% 22% 78% 78%;transform-origin:50% 0;animation:flick .11s ease-in-out infinite alternate;
+.flame{position:absolute;left:50%;top:123px;width:26px;height:62px;margin-left:-13px;transform-origin:50% 0;transform:scale(.2,0);opacity:0;transition:transform .3s var(--smooth),opacity .15s;will-change:transform,opacity}
+.flame i{position:absolute;inset:0;border-radius:50% 50% 50% 50%/22% 22% 78% 78%;transform-origin:50% 0;animation:flick .11s ease-in-out infinite alternate;will-change:transform;
   background:radial-gradient(60% 55% at 50% 18%,#fff 0 22%,#ffe27a 38%,#ff9f0a 64%,rgba(255,69,58,0) 100%);box-shadow:0 0 24px 7px rgba(255,159,10,.42)}
 .space.ign .flame{transform:none;opacity:1}
 .space.go .flame{transform:scale(1.15,1.75)}
 .space.ign .rocket{animation:jitter .07s linear infinite}
 /* Flight: speeds up evenly (never more than ~10 px a frame) and stops shaking once it is moving. */
-.space.go .rocket{transform:translateY(-480px);transition:transform 1.6s cubic-bezier(.5,0,.75,.5);animation:none}
-.space.ign{animation:jitter .09s linear 5}
+.space.go .rocket{transform:translateY(-480px);transition:transform var(--lift,1.6s) cubic-bezier(.5,0,.75,.5);animation:none}
 .smoke{position:absolute;left:50%;bottom:56px;width:0;height:0;z-index:4}
-.smoke i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;opacity:0;background:radial-gradient(circle at 42% 38%,#fff,#cfd5e0 52%,rgba(170,180,200,0) 72%)}
-.space.ign .smoke i{animation:puff 1.9s var(--smooth) var(--dl) both}
+.smoke i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;opacity:0;will-change:transform,opacity;background:radial-gradient(circle at 42% 38%,#fff,#cfd5e0 52%,rgba(170,180,200,0) 72%)}
+.space.ign .smoke i{animation:puff calc(var(--ign,.5s) + var(--lift,1.6s) * .8) var(--smooth) var(--dl) both}
 .cargo{position:absolute;left:50%;top:171px;width:0;height:0;z-index:5;transition:opacity .25s}
-.space.ign .cargo{opacity:0}
+.space.ign .cargo{opacity:0;transition:opacity .15s}
 /* Each file flies in a smooth arc: steady sideways, up then down into the hatch (like a thrown ball). */
 .chip{position:absolute;left:0;top:0;will-change:transform;animation:chipX var(--d) linear var(--dl) infinite both}
 .chip > span{display:flex;align-items:center;gap:5px;white-space:nowrap;max-width:150px;padding:4px 10px 4px 7px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;
@@ -522,9 +535,9 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .chip > span b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .chip svg{flex:none;stroke:#fff}
 .chip.dot > span{padding:5px}
-.space.land .rocket{animation:landing 1.5s cubic-bezier(.15,.6,.25,1) both}
-.space.land .flame{animation:flameLand 1.7s both}
-.space.land .planet,.space.land .pad,.space.land .smoke{animation:surface 1.5s cubic-bezier(.15,.6,.25,1) both}
+.space.land .rocket{animation:landing var(--landT,1.5s) cubic-bezier(.15,.6,.25,1) both}
+.space.land .flame{animation:flameLand calc(var(--landT,1.5s) * 1.13) both}
+.space.land .ground,.space.land .smoke{animation:surface var(--landT,1.5s) cubic-bezier(.15,.6,.25,1) both}
 .space.land .chip,.space.land .chip > span{animation-direction:reverse}
 /* The small rocket on the "Preview finished" screen: it stayed on the pad */
 .hero .ic.sp{position:relative;overflow:hidden;background:linear-gradient(180deg,#04071a,#0d1850 60%,#22389a)}
@@ -533,7 +546,7 @@ img.thumbx{object-fit:contain;box-shadow:none;border-radius:4px;background:none;
 .hero .ic.sp .rocket svg{filter:none}
 /* Confetti around the green tick when something really moved */
 .hero .burst{position:absolute;inset:0;pointer-events:none}
-.hero .burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);opacity:0;animation:burst 1.05s var(--smooth) .3s both}
+.hero .burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c);opacity:0;animation:burst .75s var(--smooth) .1s both}
 .hero .burst i.s{width:13px;height:13px;margin:-6.5px;border-radius:0;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
 @keyframes twinkle{50%{opacity:.2}}
 @keyframes blink{50%{opacity:.15}}
@@ -745,7 +758,7 @@ const homePretty = p => {
 function countUp(el, kb) {
   if (!el) return;
   if (CALM()) { el.textContent = fmt(kb); return; }
-  const t0 = performance.now(), dur = 900;
+  const t0 = performance.now(), dur = 450;
   const step = t => {
     const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     el.textContent = fmt(p < 1 ? kb * e : kb);
@@ -836,32 +849,48 @@ const rocketHTML = () => `<div class="rocket"><div class="flame"><i></i></div>${
 const rocketBadge = () => `<div class="hero" style="--glow:#2f5bea"><div class="ic sp">${[[18, 22], [74, 14], [30, 48], [86, 40], [58, 30], [10, 62]]
   .map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:-${i * .45}s"></i>`).join('')}<div class="planet"></div>${rocketHTML()}</div></div>`;
 
+// How long the rocket show lasts, from the size being moved (ms). Small moves are quick, big ones
+// take longer, never more than about 5 seconds in all:
+// up to ~100 MB ≈ 1.2 s, 1 GB ≈ 2.3 s, 5 GB ≈ 4 s, 10 GB or more ≈ 5 s.
+// (If the Mac itself needs longer to move the files, the rocket waits for it.)
+function showPlan(kb) {
+  const gb = Math.max(0, +kb || 0) / 1048576, f = Math.min(1, Math.log2(1 + gb) / Math.log2(11));
+  const total = 1200 + 3800 * f, ign = 150 + 250 * f, lift = 550 + 950 * f, fade = 220;
+  // load: time the files fly in. The fade starts when the rocket is about 80% of the way out.
+  return { total, ign, lift, fade, load: total - ign - lift * .8 - fade, chip: 650 + 1250 * f, landT: 600 + 900 * f };
+}
+let PLAN = showPlan(0);
 // o: labels (names shown on the flying files), items, kb, confirmed, land (undo)
 function launchOpen(o) {
   const id = ++LAUNCH, land = !!o.land, el = $('#launch');
+  const P = PLAN = showPlan(o.kb);
   const labels = (o.labels || []).filter(Boolean).slice(0, 6);
   const count = Math.max(6, Math.min(9, labels.length + 3));
   const W = Math.min(560, Math.max(320, $('#body').clientWidth - 64));
-  const D = land ? 1.7 : 1.9;
+  const D = P.chip / 1000;
   const chips = Array.from({ length: count }, (_, i) => {
     const side = i % 2 ? 1 : -1, label = labels[i];
     const x = Math.round(side * (W / 2 - 78 - Math.random() * 46)), y = Math.round(-110 + Math.random() * 150);
-    const dl = ((land ? 1.4 : .1) + i * D / count).toFixed(2);
-    return `<div class="chip${label ? '' : ' dot'}" style="--x:${x}px;--y:${y}px;--d:${D}s;--dl:${dl}s"><span>${ic('file', 13)}${label ? `<b>${esc(label)}</b>` : ''}</span></div>`;
+    const dl = ((land ? P.landT / 1000 * .9 : .05) + i * D / count).toFixed(2);
+    return `<div class="chip${label ? '' : ' dot'}" style="--x:${x}px;--y:${y}px;--d:${D.toFixed(2)}s;--dl:${dl}s"><span>${ic('file', 13)}${label ? `<b>${esc(label)}</b>` : ''}</span></div>`;
   }).join('');
-  let stars = '';
+  // Each star is drawn twice, half a layer apart, so the sky can slide down without a gap at liftoff.
+  // The streaks for liftoff are drawn now too, hidden, so nothing has to be redrawn then.
+  const dots = ['', '', ''];
+  let streaks = '';
   for (let i = 0; i < 34; i++) {
-    // Each star is drawn twice, half a layer apart, so the layer can slide down without a gap at liftoff.
-    // Only about a third of them twinkle: fewer moving parts, smoother picture.
-    const s = `left:${(Math.random() * 100).toFixed(1)}%;animation-delay:-${(Math.random() * 2.8).toFixed(2)}s`, y = Math.random() * 50;
-    const cls = [Math.random() < .18 ? 'b' : '', i % 3 ? '' : 't'].filter(Boolean).join(' '), c = cls ? ` class="${cls}"` : '';
-    stars += `<i${c} style="${s};top:${y.toFixed(2)}%"></i><i${c} style="${s};top:${(y + 50).toFixed(2)}%"></i>`;
+    const x = (Math.random() * 100).toFixed(1), y = Math.random() * 50, c = Math.random() < .18 ? ' class="b"' : '';
+    const at = t => `left:${x}%;top:${t.toFixed(2)}%`;
+    dots[i % 4 > 1 ? 0 : i % 4] += `<i${c} style="${at(y)}"></i><i${c} style="${at(y + 50)}"></i>`;
+    streaks += `<i style="${at(y)}"></i><i style="${at(y + 50)}"></i>`;
   }
-  const puffs = Array.from({ length: 10 }, (_, i) => `<i style="--dx:${(i % 2 ? 1 : -1) * (30 + i * 9)}px;--dy:${-(4 + (i * 7) % 26)}px;--s:${(1.3 + (i % 4) * .4).toFixed(1)};--dl:${(i * .03).toFixed(2)}s"></i>`).join('');
+  const stars = `<div class="dots">${dots[0]}<div class="tw">${dots[1]}</div><div class="tw">${dots[2]}</div></div><div class="streaks">${streaks}</div>`;
+  const puffs = Array.from({ length: 10 }, (_, i) => `<i style="--dx:${(i % 2 ? 1 : -1) * (30 + i * 9)}px;--dy:${-(4 + (i * 7) % 26)}px;--s:${(1.3 + (i % 4) * .4).toFixed(1)};--dl:${(i * .02).toFixed(2)}s"></i>`).join('');
   const bits = [o.items ? plural(o.items, 'item') : '', o.kb ? fmt(o.kb) : '', timerSpan()].filter(Boolean).join(' · ');
   const title = land ? 'Bringing things back…' : o.confirmed ? 'Loading the rocket…' : 'Checking what would go…';
   const lede = land ? 'Everything goes back to where it was.' : o.confirmed ? 'Everything goes to one folder in your Trash. Undo puts it back.' : 'Preview mode is on, so nothing moves and the rocket stays on the pad.';
-  el.innerHTML = `<div class="space${land ? ' land' : ''}" id="space"><div class="stars">${stars}</div><div class="planet"></div><div class="pad"><i></i><i></i></div>
+  el.innerHTML = `<div class="space${land ? ' land' : ''}" id="space" style="--ign:${P.ign}ms;--lift:${P.lift}ms;--landT:${P.landT}ms"><div class="stars">${stars}</div>
+      <div class="ground"><div class="planet"></div><div class="pad"><i></i><i></i></div></div>
       <div class="smoke">${puffs}</div>${rocketHTML()}<div class="cargo">${chips}</div></div>
     <div class="big" id="lTitle">${title}</div><p class="sub" id="lSub">${bits}</p><p class="lede">${lede}</p>`;
   el.className = 'launch on';
@@ -871,29 +900,35 @@ function launchOpen(o) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   return id;
 }
-// Shows the rocket while call() runs (for at least `min` ms, so the files can be seen flying in).
+// Shows the rocket while call() runs. It stays at least long enough for the files to fly in
+// (longer for more data: see showPlan); a preview only shows it briefly, nothing moves.
 async function launchRun(o, call) {
   launchOpen(o);
-  const [j] = await Promise.all([call(), wait(CALM() ? 0 : o.min || 0)]);
+  const P = PLAN, min = CALM() ? 0 : o.land ? P.total - P.fade : o.confirmed ? P.load : 450;
+  const [j] = await Promise.all([call(), wait(min)]);
   return j;
 }
-// Ignition, then liftoff. Resolves when the rocket has left the picture.
+// Ignition, then liftoff. Resolves when the rocket is nearly out of the picture
+// (the fade-out then overlaps the last bit of the flight).
 async function liftoff(kb) {
   const s = $('#space');
   if (!s || CALM()) return;
+  const P = PLAN = showPlan(kb);
+  s.style.setProperty('--ign', P.ign + 'ms');
+  s.style.setProperty('--lift', P.lift + 'ms');
   $('#lTitle').textContent = 'Liftoff!';
   $('#lSub').textContent = `${fmt(kb)} is off to the Trash`;
   s.classList.add('ign');
-  await wait(500);
+  await wait(P.ign);
   s.classList.add('go');
-  await wait(1200);
+  await wait(P.lift * .8);
 }
 // Fades the rocket away first. Then, while the page is still hidden, then() draws what comes next,
 // and the page fades in. So two busy pictures never play on top of each other.
 async function launchClose(then) {
   const el = $('#launch'), id = LAUNCH;
   el.classList.add('out');
-  await wait(CALM() ? 0 : 360);
+  await wait(CALM() ? 0 : 220);
   try { if (then) then(); }
   finally {
     if (id === LAUNCH) {
@@ -902,7 +937,7 @@ async function launchClose(then) {
       $('#win').classList.remove('launching');
       $('.side').inert = false;
       const v = $('#body > .view.on');
-      if (v && !CALM()) v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+      if (v && !CALM()) v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     }
   }
 }
@@ -956,8 +991,17 @@ const TABS = {
 function buildNav() {
   const groups = [['Clean up', ['clean', 'apps', 'optimize']], ['Insights', ['analyze', 'files', 'status']], ['History', ['undo']]];
   $('#nav').innerHTML = '<span class="navsel" id="navSel"></span>' + groups.map(([h, list]) => `<div class="navh">${h}</div>` +
-    list.map(t => `<button class="item${t === TAB ? ' on' : ''}" data-v="${t}"><span class="sym" style="background:${tileBg(t)}">${glyph(t, 14)}</span><span>${TABS[t].name}</span></button>`).join('')).join('');
+    list.map(t => `<button class="item${t === TAB ? ' on' : ''}" data-v="${t}"><span class="sym" style="background:${tileBg(t)}">${glyph(t, 14)}</span><span>${TABS[t].name}</span>${t === 'undo' ? '<span class="hdot"></span>' : ''}</button>`).join('')).join('');
   $$('.item').forEach(b => b.onclick = () => showTab(b.dataset.v));
+}
+// Call after a real move, once the rocket is gone: the Undo item in the sidebar lights up.
+function hintUndo() {
+  const b = $('.item[data-v="undo"]');
+  if (!b || TAB === 'undo') return;
+  b.classList.remove('hint'); void b.offsetWidth;   // restart the glow if it is already on
+  b.classList.add('hint', 'hasnew');
+  b.title = 'Put back what SweeperA moved';
+  clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove('hint'), 4800);
 }
 // The blue selection slides to the chosen item with a spring.
 function moveNavSel(animate) {
@@ -1028,6 +1072,7 @@ function showTab(t) {
   if (!TABS[t]) return;
   TAB = t;
   $$('.item').forEach(x => x.classList.toggle('on', x.dataset.v === t));
+  if (t === 'undo') $('.item[data-v="undo"]').classList.remove('hint', 'hasnew');
   moveNavSel(true);
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   $('#win').dataset.tab = t;
@@ -1096,15 +1141,15 @@ function drawReview(v, S, o) {
       items: c.map(g => `<b>${esc(g.label)}</b> · ${fmt(g.kb)}`), onGo: () => applyList(S, ids, true, o.onDone, info) });
   };
 }
-// Times (ms) the rocket is shown at least: long enough to see the files fly in.
-const MIN_MOVE = 1900, MIN_PREVIEW = 1200, MIN_UNDO = 2100;
 async function applyList(S, ids, confirmed, onDone, info) {
-  const j = await launchRun({ ...info, confirmed, min: confirmed ? MIN_MOVE : MIN_PREVIEW },
+  const j = await launchRun({ ...info, confirmed },
     () => api('apply', S.kind, ids, ...(confirmed ? ['--confirmed'] : [])));
   if (!j.ok) { await launchClose(); return showError(j); }
-  if (!j.preview) loadInfo();
   if (!j.preview && j.moved) await liftoff(j.movedKb);
   await launchClose(() => onDone(j));
+  if (!j.preview && j.moved) hintUndo();
+  // The free-space figure is read again only after the show, so it can't slow the rocket down.
+  if (!j.preview) loadInfo();
 }
 function drawDone(v, r, onClose) {
   if (r.preview) {
@@ -1115,11 +1160,10 @@ function drawDone(v, r, onClose) {
   } else {
     const failed = r.failed ? `<details class="failed"><summary>${plural(r.failed, 'item')} stayed where they were (click for details)</summary>${(r.failedList || []).map(esc).join('<br>')}</details>` : '';
     v.innerHTML = `<div class="center">${hero('done', r.moved ? 'burst' : '')}<div class="big">${r.moved ? '<span id="dnKb"></span> moved to the Trash' : 'Nothing was moved'}</div>
-      <p class="lede">${r.moved ? `${plural(r.moved, 'item')} are in the folder “${esc(r.runName)}” in your Trash. Use your Mac as normal, then empty the Trash when you're sure.` : ''}</p>${failed}
-      <div class="btnrow">${r.moved ? `<button class="ghost" id="dnUndo">${ic('undo')} Undo</button><button class="ghost" id="dnTrash">Show in Trash</button>` : ''}<button class="cta" id="dnOk">Done</button></div></div>`;
+      <p class="lede">${r.moved ? `${plural(r.moved, 'item')} are in the folder “${esc(r.runName)}” in your Trash. Changed your mind? <b>Undo</b> in the sidebar puts them back.` : ''}</p>${failed}
+      <div class="btnrow">${r.moved ? `<button class="ghost" id="dnTrash">Show in Trash</button>` : ''}<button class="cta" id="dnOk">Done</button></div></div>`;
     if (r.moved) {
       countUp($('#dnKb', v), r.movedKb);
-      $('#dnUndo', v).onclick = () => undoByFolder(r.runName, onClose);
       $('#dnTrash', v).onclick = () => api('open-trash');
     }
   }
@@ -1425,7 +1469,7 @@ function uninstallChosen(o = {}) {
   const ids = gs.map(g => g.id).join(','), kb = sum(gs, g => g.kb), items = sum(gs, g => g.count);
   const apps = appsAll().filter(a => A.sel.has(a.path));
   const go = async confirmed => {
-    const j = await launchRun({ labels: apps.map(a => a.name), items, kb, confirmed, min: confirmed ? MIN_MOVE : MIN_PREVIEW },
+    const j = await launchRun({ labels: apps.map(a => a.name), items, kb, confirmed },
       () => api('apply', 'uninstall', ids, ...(confirmed ? ['--confirmed'] : [])));
     if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb);
     await launchClose();
@@ -1434,9 +1478,7 @@ function uninstallChosen(o = {}) {
       text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.` });
     A.drop = null; A.sel.clear(); A.scan = null; A.toggled.clear();
     loadApps(); loadInfo();
-    sheet({ title: j.moved ? `${fmt(j.movedKb)} moved to the Trash` : 'Nothing was moved', info: true, action: 'Done',
-      extra: j.moved ? { label: 'Undo', onClick: () => undoByFolder(j.runName, loadApps) } : undefined,
-      text: (j.moved ? `${plural(j.moved, 'item')} are in the folder “${esc(j.runName)}” in your Trash.` : '') + (j.failed ? `<br><br>${plural(j.failed, 'item')} stayed where they were:<br>${(j.failedList || []).map(esc).join('<br>')}` : '') });
+    movedNote(j);
   };
   if (preview && !o.ask) return go(false);
   sheet({ title: `Uninstall ${apps.length === 1 ? apps[0].name : plural(apps.length, 'app')}?`, action: 'Uninstall',
@@ -1579,8 +1621,8 @@ function renderOptimize() {
       busy(false);
       if (!j.ok) return showError(j);
       if (j.preview) return sheet({ title: 'Preview: nothing was changed', text: 'SweeperA would do these tasks:', items: j.tasks.map(esc), info: true, action: 'Done' });
-      sheet({ title: 'Optimize finished', text: j.moved ? `Old files went to the folder “${esc(j.runName)}” in your Trash.` : '', items: j.results.map(esc), info: true, action: 'Done',
-        extra: j.moved ? { label: 'Undo the Moved Files', onClick: () => undoByFolder(j.runName) } : undefined });
+      sheet({ title: 'Optimize finished', text: j.moved ? `Old files went to the folder “${esc(j.runName)}” in your Trash.` : '', items: j.results.map(esc), info: true, action: 'Done' });
+      if (j.moved) hintUndo();
       loadInfo();
     };
     if (preview) return go(false);
@@ -1699,14 +1741,15 @@ function drawAzFoot() {
 }
 function azTrash(s) {
   const go = async confirmed => {
-    const j = await launchRun({ labels: [s.name], kb: s.kb, confirmed, min: confirmed ? MIN_MOVE : MIN_PREVIEW },
+    const j = await launchRun({ labels: [s.name], kb: s.kb, confirmed },
       () => api('trash-path', s.path, ...(confirmed ? ['--confirmed'] : [])));
     if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb || s.kb);
     await launchClose();
     if (!j.ok) return showError(j);
     if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', text: `SweeperA would move “${esc(s.name)}”, ${fmt(j.kb)}, to the Trash. Nothing was moved.` + (j.notes.length ? '<br><br>' + j.notes.map(esc).join('<br>') : '') });
     if (j.moved) {
-      toast(`“${s.name}” moved to the Trash`);
+      hintUndo();
+      toast(`“${s.name}” moved to the Trash · Undo in the sidebar puts it back`);
       Z.cache.clear(); loadInfo(); azOpen(Z.data.dir, true);
     } else sheet({ title: 'Nothing was moved', info: true, text: (j.failedList || []).map(esc).join('<br>') });
   };
@@ -2018,7 +2061,7 @@ function filesTrash() {
   if (sel.length > 900) return toast('Please choose 900 files or fewer at a time');
   const b = sum(sel, f => f.s), kb = b / 1024;
   const go = async confirmed => {
-    const j = await launchRun({ labels: sel.map(f => f._n), items: sel.length, kb, confirmed, min: confirmed ? MIN_MOVE : MIN_PREVIEW },
+    const j = await launchRun({ labels: sel.map(f => f._n), items: sel.length, kb, confirmed },
       () => api('trash-files', ...sel.map(f => f.p), ...(confirmed ? ['--confirmed'] : [])));
     if (j.ok && !j.preview && j.moved) await liftoff(j.movedKb || kb);
     await launchClose();
@@ -2027,10 +2070,7 @@ function filesTrash() {
     if (j.preview) return sheet({ title: 'Preview finished', info: true, action: 'Done', extra: { label: 'Show Full List', onClick: openPreviewList },
       text: `SweeperA would move ${plural(j.items, 'item')}, ${fmt(j.kb)}, to the Trash. Nothing was moved.${notes}` });
     loadInfo(); Z.cache.clear();
-    sheet({ title: j.moved ? `${fmt(j.movedKb)} moved to the Trash` : 'Nothing was moved', info: true, action: 'Done',
-      extra: j.moved ? { label: 'Undo', onClick: () => undoByFolder(j.runName, () => filesScan(F.dir)) } : undefined,
-      text: (j.moved ? `${plural(j.moved, 'item')} ${j.moved === 1 ? 'is' : 'are'} in the folder “${esc(j.runName)}” in your Trash.` : '')
-        + (j.failed ? `<br><br>${plural(j.failed, 'item')} stayed where they were:<br>${(j.failedList || []).map(esc).join('<br>')}` : '') + notes });
+    movedNote(j, notes);
     filesScan(F.dir);
   };
   if (preview) return go(false);
@@ -2181,7 +2221,7 @@ function confirmUndo(run, after) {
   sheet({ title: `Put back ${plural(run.items, 'item')}?`, previewNote: false, action: 'Put Back',
     text: `Everything from “${esc(run.folder)}” goes back to where it was.` + (run.byFinder ? ` ${plural(run.byFinder, 'item')} were moved by Finder: put those back yourself from the Trash (right-click › Put Back).` : ''),
     onGo: async () => {
-      const j = await launchRun({ land: true, items: run.items, kb: run.kb, min: MIN_UNDO }, () => api('undo', run.name, '--confirmed'));
+      const j = await launchRun({ land: true, items: run.items, kb: run.kb }, () => api('undo', run.name, '--confirmed'));
       await launchClose();
       if (!j.ok) return showError(j);
       showNotes('Put back', j);
@@ -2190,12 +2230,14 @@ function confirmUndo(run, after) {
       if (after) after();
     } });
 }
-async function undoByFolder(folder, after) {
-  const j = await api('runs');
-  if (!j.ok) return showError(j);
-  const run = j.runs.find(r => r.folder === folder);
-  if (!run) return toast('That run is no longer in the Undo list.');
-  confirmUndo(run, after);
+// After a move: a short note that fades away by itself. No pop-up to click away.
+// A pop-up comes only when something could not be moved, to say what and why.
+// (Every move can still be put back from the Undo tab.)
+function movedNote(j, notes = '') {
+  if (j.moved) hintUndo();
+  if (j.moved && !j.failed && !notes) return toast(`${fmt(j.movedKb)} moved to the Trash · Undo in the sidebar puts it back`);
+  sheet({ title: j.moved ? `${fmt(j.movedKb)} moved to the Trash` : 'Nothing was moved', info: true, action: 'OK',
+    text: (j.failed ? `${plural(j.failed, 'item')} stayed where they were:<br>${(j.failedList || []).map(esc).join('<br>')}` : '') + notes });
 }
 async function emptyTrashFolders() {
   const j = await api('trash-folders');

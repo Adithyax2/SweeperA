@@ -78,7 +78,9 @@ Got SweeperA as a `.dmg` instead? Double-click it and drag SweeperA onto **Appli
 
 Double-click **SweeperA**. One window opens. The sidebar on the left has the seven sections. At the bottom of the sidebar, **Light / Dark / Auto** sets SweeperA's look: Light and Dark stay that way, Auto follows your Mac. SweeperA remembers your choice. At the bottom of the sidebar, the **Preview mode** switch is green while preview mode is on, and the top of the window says "Preview mode · nothing moves".
 
-**The rocket.** When you move things to the Trash, the items you ticked fly into a little rocket. When they are all in the Trash, the rocket lifts off into space. In preview mode nothing moves, so the rocket stays on the pad. Undo runs it backwards: the rocket lands and the files fly back out. If your Mac is set to **Reduce motion** (System Settings > Accessibility > Display), the rocket stands still and you don't wait for it.
+**The rocket.** When you move things to the Trash, the items you ticked fly into a little rocket. When they are all in the Trash, the rocket lifts off into space. Its length depends on how much you move: a few megabytes take about a second, and many gigabytes take about 5 seconds at most. In preview mode nothing moves, so the rocket stays on the pad. Undo runs it backwards: the rocket lands and the files fly back out. If your Mac is set to **Reduce motion** (System Settings > Accessibility > Display), the rocket stands still and you don't wait for it.
+
+**After a move.** There is no Undo pop-up. A short note says how much went to the Trash, and **Undo** in the sidebar glows for a few seconds and keeps a small blue dot until you open it. That is where you put things back. A message only appears if something could not be moved.
 
 | Tab | What it does |
 |---|---|

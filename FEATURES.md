@@ -631,7 +631,7 @@ Mole also checks memory, CPU, idle virtual machines and runaway programs, and ma
 - Items on another drive that Finder had to move: open the Trash, right-click them and choose Put Back.
 - Items are gone for good once the Trash is emptied.
 - Settings changes and database changes (from optimize) are not undone. Neither is slim (see section 9).
-- The app also shows an Undo button right after each run.
+- In the app, the Undo tab lists every run with **Put back**. There is no Undo pop-up right after a run: a short note says how much moved, **Undo** in the sidebar glows and keeps a small dot until you open it, and a message only appears if something could not be moved.
 
 **Empty the Trash: `sweepera empty-trash`**
 - Lists SweeperA's folders in your Trash and how much space they hold, then asks you to confirm. It can't be undone. It shows free space before and after.

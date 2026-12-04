@@ -118,6 +118,21 @@ size_kb() {
     du -sk "$1" 2> /dev/null | awk 'NR == 1 { s = $1 } END { print s + 0 }'
 }
 
+# Speed: jobs for many paths run several at a time (scans start fewer, shorter programs).
+SS_JOBS=8
+# File of paths (one per line) -> "path<TAB>kb" for each, in any order.
+par_du() {
+    [ -s "$1" ] || return 0
+    tr '\n' '\0' < "$1" | xargs -0 -n 1 -P "$SS_JOBS" du -sk 2> /dev/null |
+        awk '{ k = $1; sub(/^[^\t]*\t/, ""); print $0 "\t" (k + 0) }'
+}
+# File of Info.plist paths -> "plist<TAB>bundle ID" for each that has one, in any order.
+par_plist_ids() {
+    [ -s "$1" ] || return 0
+    tr '\n' '\0' < "$1" | xargs -0 -n 1 -P "$SS_JOBS" /bin/sh -c \
+        'v=$("$0" -c "Print :CFBundleIdentifier" "$1" 2> /dev/null) && [ -n "$v" ] && printf "%s\t%s\n" "$1" "$v"' "$PLB" 2> /dev/null
+}
+
 free_kb() {
     df -k "$HOME" 2> /dev/null | awk 'NR == 2 { print $4 + 0 }'
 }
@@ -188,10 +203,15 @@ older_than_days() {
 
 # Running apps. We look at full process paths, e.g. ".../Google Chrome.app/Contents/MacOS/...".
 PS_CACHE=""
-ps_refresh() { PS_CACHE=$(ps -axww -o command= 2> /dev/null | sed 's/$/ /'); }   # a space ends every line
-app_running() {   # $1 = app bundle name without ".app"
+PS_APPS=""   # names of every "/Name.app/" in the process list, one per line (with a newline before and after)
+ps_refresh() {
+    PS_CACHE=$(ps -axww -o command= 2> /dev/null | sed 's/$/ /')   # a space ends every line
+    PS_APPS="$NL$(printf '%s\n' "$PS_CACHE" | awk -F/ '{ for (i = 2; i < NF; i++) if ($i ~ /\.app$/) print substr($i, 1, length($i) - 4) }' | LC_ALL=C sort -u)$NL"
+}
+app_running() {   # $1 = app bundle name without ".app" (true when "/Name.app/" is in the process list)
     [ -n "$PS_CACHE" ] || ps_refresh
-    grep -F -q "/$1.app/" <<< "$PS_CACHE"
+    case "$PS_APPS" in *"$NL$1$NL"*) return 0 ;; esac
+    return 1
 }
 
 setting_get() {   # key default
@@ -523,10 +543,23 @@ trash_dest_for() {
     esac
 }
 
+trash_dest_set() {   # like trash_dest_for, but puts the answer in TDEST (no extra program)
+    case "$1" in
+        "$HOME"/*) TDEST="$RUN_DIR/Home/${1#"$HOME"/}" ;;
+        *) TDEST="$RUN_DIR/Computer${1#"$SYS"}" ;;
+    esac
+}
+
+# The drive of your home folder, and of the last folder checked, are remembered,
+# so items in the same folder need no new check (small moves stay quick).
+HOME_DEV=""; LAST_DEV_DIR=""; LAST_DEV=""
 same_volume_as_home() {
-    local d
-    d=$(dirname "$1")
-    [ "$(dev_of "$d")" = "$(dev_of "$HOME")" ]
+    local d=${1%/}
+    d=${d%/*}
+    [ -n "$d" ] || d=/
+    [ -n "$HOME_DEV" ] || HOME_DEV=$(dev_of "$HOME")
+    if [ "$d" != "$LAST_DEV_DIR" ]; then LAST_DEV=$(dev_of "$d"); LAST_DEV_DIR=$d; fi
+    [ "$LAST_DEV" = "$HOME_DEV" ]
 }
 
 trash_failed() {   # path reason
@@ -585,8 +618,8 @@ trash_move() {   # path size-kb [admin]
         trash_failed "$p" "on another drive and Finder could not move it"
         return 1
     fi
-    dest=$(trash_dest_for "$p")
-    parent=$(dirname "$dest")
+    trash_dest_set "$p"; dest=$TDEST
+    parent=${dest%/*}
     if [ -e "$dest" ] || [ -L "$dest" ]; then
         trash_failed "$p" "a file with the same name is already in this Trash folder"
         return 1
@@ -594,7 +627,7 @@ trash_move() {   # path size-kb [admin]
     if [ ! -d "$TRASH_DIR" ]; then
         mkdir -p "$TRASH_DIR" 2> /dev/null && chmod 700 "$TRASH_DIR" 2> /dev/null
     fi
-    if mkdir -p "$parent" 2> /dev/null && mv "$p" "$dest" 2> "$SS_TMP/mv.err"; then
+    if { [ -d "$parent" ] || mkdir -p "$parent" 2> /dev/null; } && mv "$p" "$dest" 2> "$SS_TMP/mv.err"; then
         if [ ! -e "$p" ] && [ ! -L "$p" ]; then
             printf 'moved\t%s\t%s\t%s\n' "$kb" "$p" "$dest" >> "$RUN_MANIFEST"
             RUN_MOVED=$((RUN_MOVED + 1)); RUN_MOVED_KB=$((RUN_MOVED_KB + kb))
@@ -687,21 +720,39 @@ SKIP_PROTECTED=0
 SKIP_RUNNING=""
 ORPHANS_UNSURE=0     # 1 = not every installed app could be read, so no leftovers were guessed
 
-cand_reset() { : > "$CAND"; CAND_SEQ=0; SKIP_PROTECTED=0; SKIP_RUNNING=""; ps_refresh; }
+CAND_LATER=0        # 1 = big scans: sizes are measured together in cand_finalize (faster)
+cand_reset() { : > "$CAND"; CAND_SEQ=0; SKIP_PROTECTED=0; SKIP_RUNNING=""; CAND_LATER=0; ps_refresh; }
 
 cand_add() {   # section label path [selected=1] [note]
     local section="$1" label="$2" p="$3" on="${4:-1}" note="${5:-}" kb
     [ -e "$p" ] || [ -L "$p" ] || return 1
     if is_forbidden "$p"; then debug "never touch: $p"; return 1; fi
     if is_protected "$p"; then SKIP_PROTECTED=$((SKIP_PROTECTED + 1)); debug "protected: $p"; return 1; fi
-    kb=$(size_kb "$p")
-    [ "${kb:-0}" -gt 0 ] || return 1
+    if [ "$CAND_LATER" = "1" ]; then
+        kb="-"   # measured in cand_measure; empty items are dropped there
+    else
+        kb=$(size_kb "$p")
+        [ "${kb:-0}" -gt 0 ] || return 1
+    fi
     CAND_SEQ=$((CAND_SEQ + 1))
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$((CAND_BASE + CAND_SEQ))" "$section" "$label" "$kb" "$on" "$p" "$note" >> "$CAND"
 }
 
+# Sizes of the items added with CAND_LATER=1, measured several at a time. Empty ones are dropped.
+cand_measure() {
+    CAND_LATER=0
+    awk -F'\t' '$4 == "-" { print $6 }' "$CAND" > "$SS_TMP/measure.txt"
+    [ -s "$SS_TMP/measure.txt" ] || return 0
+    par_du "$SS_TMP/measure.txt" > "$SS_TMP/measured.tsv"
+    awk -F'\t' -v OFS='\t' 'pass == 1 { k = $NF; sub(/\t[^\t]*$/, ""); kb[$0] = k; next }
+        $4 != "-" { print; next }
+        { k = kb[$6] + 0; if (k > 0) { $4 = k; print } }' pass=1 "$SS_TMP/measured.tsv" pass=2 "$CAND" > "$CAND.tmp" &&
+        mv "$CAND.tmp" "$CAND"
+}
+
 # Drop items that sit inside another item already on the list (no double counting).
 cand_finalize() {
+    cand_measure
     [ -s "$CAND" ] || return 0
     LC_ALL=C sort -t "$TAB" -n -k1,1 "$CAND" | awk -F'\t' '{ print length($6) "\t" $0 }' |
         LC_ALL=C sort -s -t "$TAB" -n -k1,1 | cut -f2- |
@@ -868,7 +919,7 @@ The full list is saved in: $(pretty_path "$listfile")"
         fi
         return 0
     fi
-    msg="Move $items item(s), $(human_kb "$kb"), to the Trash?
+    [ "$API" = "1" ] || msg="Move $items item(s), $(human_kb "$kb"), to the Trash?
 
 This frees about $(human_kb "$kb") once you empty the Trash.
 Nothing is deleted now: you can get everything back from the Trash."
@@ -1040,21 +1091,31 @@ app_is_protected() {   # bundle-id path
 list_apps() {   # [measure]
     : > "$APPS_LIST"
     local d a id name kb
+    : > "$SS_TMP/app-paths.txt"
     for d in "$SYS/Applications" "$HOME/Applications"; do
         [ -d "$d" ] || continue
         { ss_glob "$d/*.app"; ss_glob "$d/*/*.app"; } | while IFS= read -r a; do
             case "$a" in *.app/*.app) continue ;; esac
             [ -L "$a" ] && continue
             [ -d "$a" ] || continue
-            id=$(plist_value "$a/Contents/Info.plist" CFBundleIdentifier)
-            [ -n "$id" ] || id="unknown"
-            app_is_protected "$id" "$a" && continue
-            name=$(basename "$a" .app)
-            kb=0
-            [ "${1:-}" = "measure" ] && kb=$(size_kb "$a")
-            printf '%s\t%s\t%s\t%s\n' "$name" "$id" "$a" "$kb"
-        done >> "$APPS_LIST"
+            printf '%s\n' "$a"
+        done >> "$SS_TMP/app-paths.txt"
     done
+    # Every app's ID (and size) is read several at a time, then joined: "path<TAB>id<TAB>kb".
+    awk '{ print $0 "/Contents/Info.plist" }' "$SS_TMP/app-paths.txt" > "$SS_TMP/app-plists.txt"
+    par_plist_ids "$SS_TMP/app-plists.txt" > "$SS_TMP/app-ids.tsv"
+    : > "$SS_TMP/app-kb.tsv"
+    [ "${1:-}" = "measure" ] && par_du "$SS_TMP/app-paths.txt" > "$SS_TMP/app-kb.tsv"
+    awk -F'\t' 'pass == 1 { sub(/\/Contents\/Info\.plist$/, "", $1); id[$1] = $2; next }
+        pass == 2 { k = $NF; sub(/\t[^\t]*$/, ""); kb[$0] = k; next }
+        { print $0 "\t" (($0 in id) ? id[$0] : "") "\t" (kb[$0] + 0) }' \
+        pass=1 "$SS_TMP/app-ids.tsv" pass=2 "$SS_TMP/app-kb.tsv" pass=3 "$SS_TMP/app-paths.txt" > "$SS_TMP/app-joined.tsv"
+    while IFS="$TAB" read -r a id kb; do
+        [ -n "$id" ] || id="unknown"
+        app_is_protected "$id" "$a" && continue
+        name=${a##*/}; name=${name%.app}
+        printf '%s\t%s\t%s\t%s\n' "$name" "$id" "$a" "${kb:-0}"
+    done < "$SS_TMP/app-joined.tsv" >> "$APPS_LIST"
     LC_ALL=C sort -f -t "$TAB" -k1,1 -o "$APPS_LIST" "$APPS_LIST"
 }
 
@@ -1182,6 +1243,7 @@ cmd_uninstall() {
     fi
     [ -s "$chosen" ] || { ui_info "Uninstall" "No app was chosen. Nothing was changed."; return 0; }
     cand_reset
+    CAND_LATER=1
     local running=""
     while IFS= read -r a; do
         if app_running "$(basename "$a" .app)"; then running="$running $(basename "$a" .app)"; continue; fi
@@ -1192,6 +1254,7 @@ cmd_uninstall() {
     fi
     [ -s "$CAND" ] || return 0
     cand_finalize
+    [ -s "$CAND" ] || return 0
     choose_groups "Uninstall: review" "These files belong to the app(s). Untick anything you want to keep. System-wide files that need your password start unticked." || return 1
     review_and_trash "uninstall" "Uninstall"
     if command -v brew > /dev/null 2>&1 && [ "$DRY_RUN" != "1" ]; then
@@ -1726,7 +1789,7 @@ EOF_RUNS
 }
 
 undo_run() {   # manifest
-    local man="$1" kind kb src dest rundir n=0 back=0 missing=0 busy=0 finder=0 adminf="$SS_TMP/undo-admin.sh" msg
+    local man="$1" kind kb src sdir dest rundir n=0 back=0 missing=0 busy=0 finder=0 adminf="$SS_TMP/undo-admin.sh" msg
     [ -f "$man" ] || { ui_info "Undo" "That record is gone."; return 1; }
     rundir=$(head -n 1 "$man" | cut -f3)
     n=$(awk -F'\t' '$1 == "moved" || $1 == "finder"' "$man" | awk 'END { print NR + 0 }')
@@ -1748,10 +1811,11 @@ undo_run() {   # manifest
         case "$src" in /*) ;; *) continue ;; esac
         if [ -e "$src" ] || [ -L "$src" ]; then busy=$((busy + 1)); continue; fi
         if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then missing=$((missing + 1)); continue; fi
-        if mkdir -p "$(dirname "$src")" 2> /dev/null && mv "$dest" "$src" 2> /dev/null; then
+        sdir=${src%/*}; [ -n "$sdir" ] || sdir=/
+        if { [ -d "$sdir" ] || mkdir -p "$sdir" 2> /dev/null; } && mv "$dest" "$src" 2> /dev/null; then
             back=$((back + 1))
         else
-            printf '/bin/mkdir -p %s && /bin/mv %s %s\n' "$(shq "$(dirname "$src")")" "$(shq "$dest")" "$(shq "$src")" >> "$adminf"
+            printf '/bin/mkdir -p %s && /bin/mv %s %s\n' "$(shq "$sdir")" "$(shq "$dest")" "$(shq "$src")" >> "$adminf"
         fi
     done < "$man"
     if [ "$(awk 'END { print NR }' "$adminf")" -gt 1 ]; then
@@ -2408,21 +2472,31 @@ clean_note_running() {   # name
     esac
 }
 
-# Apps that are open right now: their bundle ID and name.
+# Apps that are open right now: their bundle ID and name (in $CLEAN_RUNNING, and in
+# RUN_IDS / RUN_NAMES so each path can be checked without starting a program).
+RUN_IDS=(); RUN_NAMES=()
 clean_running_init() {
-    local a id
+    local a id n=0
     printf '%s\n' "$PS_CACHE" | awk '{ i = index($0, ".app/"); if (i) print substr($0, 1, i + 3) }' | LC_ALL=C sort -u > "$SS_TMP/running-paths.txt"
-    : > "$CLEAN_RUNNING"
+    : > "$SS_TMP/running-plists.txt"
     while IFS= read -r a; do
-        [ -d "$a" ] || continue
-        id=$(plist_value "$a/Contents/Info.plist" CFBundleIdentifier)
-        printf '%s\t%s\n' "$id" "$(basename "$a" .app)" >> "$CLEAN_RUNNING"
-    done < "$SS_TMP/running-paths.txt"
+        [ -d "$a" ] && printf '%s\n' "$a/Contents/Info.plist"
+    done < "$SS_TMP/running-paths.txt" > "$SS_TMP/running-plists.txt"
+    par_plist_ids "$SS_TMP/running-plists.txt" > "$SS_TMP/running-ids.tsv"
+    awk -F'\t' 'pass == 1 { id[$1] = $2; next }
+        { pl = $0; sub(/\/Contents\/Info\.plist$/, "", $0); nm = $0; sub(/^.*\//, "", nm); sub(/\.app$/, "", nm)
+          print ((pl in id) ? id[pl] : "") "\t" nm }' pass=1 "$SS_TMP/running-ids.tsv" pass=2 "$SS_TMP/running-plists.txt" > "$CLEAN_RUNNING"
+    RUN_IDS=(); RUN_NAMES=()
+    while IFS="$TAB" read -r id a; do
+        RUN_IDS[n]="$id"; RUN_NAMES[n]="$a"; n=$((n + 1))
+    done < "$CLEAN_RUNNING"
 }
 
-# Prints the name of an open app that owns this path (by its folder name), if any.
+# Sets CLEAN_WHO to the name of an open app that owns this path (by its folder name).
+# Case does not matter. Returns 1 when no open app owns it.
 clean_path_app_open() {   # path
-    local p="$1" r x
+    local p="$1" r x id nm i=0 n=${#RUN_IDS[@]} hit=1
+    CLEAN_WHO=""
     case "$p" in
         "$HOME/Library/Caches/"*) r=${p#"$HOME/Library/Caches/"} ;;
         "$HOME/Library/Containers/"*) r=${p#"$HOME/Library/Containers/"} ;;
@@ -2431,17 +2505,25 @@ clean_path_app_open() {   # path
         *) return 1 ;;
     esac
     x=${r%%/*}
-    [ -s "$CLEAN_RUNNING" ] || return 1
-    awk -F'\t' -v x="$x" 'BEGIN { x = tolower(x); f = 1 }
-        { id = tolower($1); nm = tolower($2)
-          if (id != "" && (x == id || index(x, id ".") == 1 || (length(id) > 8 && index(x, id) > 0))) { print $2; f = 0; exit }
-          if (nm != "" && x == nm) { print $2; f = 0; exit } }
-        END { exit f }' "$CLEAN_RUNNING"
+    [ "$n" -gt 0 ] || return 1
+    shopt -s nocasematch
+    while [ "$i" -lt "$n" ]; do
+        id=${RUN_IDS[i]}; nm=${RUN_NAMES[i]}
+        if [ -n "$id" ]; then
+            # the same ID, the ID then ".something", or (long IDs only) the ID anywhere in the name
+            if [[ $x == "$id" || $x == "$id".* ]] || { [ "${#id}" -gt 8 ] && [[ $x == *"$id"* ]]; }; then CLEAN_WHO=$nm; hit=0; break; fi
+        fi
+        if [ -n "$nm" ] && [[ $x == "$nm" ]]; then CLEAN_WHO=$nm; hit=0; break; fi
+        i=$((i + 1))
+    done
+    shopt -u nocasematch
+    return $hit
 }
 
-# "Google Chrome;Firefox;@ps:cargo" -> prints the first one that is running.
+# "Google Chrome;Firefox;@ps:cargo" -> sets CLEAN_WHO to the first one that is running.
 clean_guard_running() {   # spec
     local spec="$1" tok old_ifs="$IFS" shown
+    CLEAN_WHO=""
     IFS=';'
     for tok in $spec; do
         IFS="$old_ifs"
@@ -2449,9 +2531,9 @@ clean_guard_running() {   # spec
             @ps:*)
                 if grep -F -q -- "${tok#@ps:}" <<< "$PS_CACHE"; then
                     shown=${tok#@ps:}; shown=${shown#/}; shown=${shown%% }; shown=${shown#Applications/}
-                    printf '%s\n' "$shown"; return 0
+                    CLEAN_WHO=$shown; return 0
                 fi ;;
-            *) if app_running "$tok"; then printf '%s\n' "$tok"; return 0; fi ;;
+            *) if app_running "$tok"; then CLEAN_WHO=$tok; return 0; fi ;;
         esac
         IFS=';'
     done
@@ -2462,9 +2544,9 @@ clean_guard_running() {   # spec
 # Names SweeperA's general cache sweeps never take (Apple, security, passwords,
 # VPNs, AI models, browsers handled elsewhere ...). Case does not matter.
 clean_protected_name() {   # name
-    local n
-    n=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
-    case "$n" in
+    local hit=1
+    shopt -s nocasematch   # (the names below are lower case; this matches any case without starting tr)
+    case "$1" in
         com.apple.* | group.com.apple.* | systemgroup.com.apple.* | com.microsoft.* | google | mbx | homebrew | \
             com.ardia.browser | deno | jetbrains* | com.jetbrains.* | *1password* | com.agilebits.* | *bitwarden* | \
             *lastpass* | *dashlane* | *keepass* | *enpass* | *keychain* | *ssh* | *gpg* | *gnupg* | org.pqrs.* | \
@@ -2474,9 +2556,10 @@ clean_protected_name() {   # name
             tealdeer | cloudkit* | kitty | pypoetry | pnpm | buzz | sweepera* | com.sweepera.* | mobilesync | \
             addressbook | callhistory* | knowledge | *loginwindow* | *.dock | dock | *systempreferences* | \
             *systemsettings* | *controlcenter* | *finder* | *safari*)
-            return 0 ;;
+            hit=0 ;;
     esac
-    return 1
+    shopt -u nocasematch
+    return $hit
 }
 
 # Top-level folder names under a Library folder that the table already covers
@@ -2509,6 +2592,10 @@ clean_prepare() {
         d=$(getconf DARWIN_USER_DIR 2> /dev/null); d=${d%/}; CLEAN_UDIR=${d%/0}
     fi
     clean_running_init
+    # Apple's compiled AI model caches inside ~/Library/Caches (see clean_holds_model_cache).
+    CLEAN_E5RT=""
+    [ -d "$HOME/Library/Caches" ] &&
+        CLEAN_E5RT=$(find "$HOME/Library/Caches" -mindepth 1 -maxdepth 4 -name com.apple.e5rt.e5bundlecache -print 2> /dev/null)
     # Programs in ~/.local/bin often point at one version folder: that one is never offered.
     : > "$CLEAN_LINKS"
     local l t
@@ -2526,7 +2613,7 @@ clean_prepare() {
     CLAIM_LOGS=$(clean_claims_for "~/Library/Logs/")
 }
 
-clean_expand_tokens() {   # pattern -> real path pattern (1 = not available here)
+clean_expand_tokens() {   # pattern -> sets CLEAN_EXP to the real path pattern (1 = not available here)
     local p="$1" v
     case "$p" in
         "~/"*) p="$HOME/${p#\~/}" ;;
@@ -2536,7 +2623,7 @@ clean_expand_tokens() {   # pattern -> real path pattern (1 = not available here
         /*) p="$SYS$p" ;;
         *) return 1 ;;
     esac
-    printf '%s\n' "$p"
+    CLEAN_EXP=$p
 }
 
 # Everything a pattern matches. "dir/**/name" searches inside dir (6 levels).
@@ -2590,11 +2677,11 @@ clean_name_in() {   # name "a;b;c"
 clean_add() {   # section label path on(1/0) admin(1/0)
     local sec="$1" lab="$2" p="$3" on="$4" admin="${5:-0}" who note=""
     [ -L "$p" ] && return 1                          # never follow or move links
-    if who=$(clean_path_app_open "$p"); then clean_note_running "$who"; return 1; fi
+    if clean_path_app_open "$p"; then clean_note_running "$CLEAN_WHO"; return 1; fi
     case "$p" in
         "$HOME/Library/Caches/"*)
             # A folder holding Apple's compiled AI model cache is kept (rebuilding it is slow).
-            if [ -d "$p" ] && [ -n "$(find "$p" -maxdepth 3 -name com.apple.e5rt.e5bundlecache -print 2> /dev/null | head -n 1)" ]; then
+            if [ -d "$p" ] && clean_holds_model_cache "$p"; then
                 debug "holds a compiled model cache: $p"; return 1
             fi ;;
     esac
@@ -2602,6 +2689,26 @@ clean_add() {   # section label path on(1/0) admin(1/0)
         if [ "$(owner_of "$p")" != "$MY_UID" ] || [ ! -w "$(dirname "$p")" ]; then note="admin"; fi
     fi
     cand_add "$sec" "$lab" "$p" "$on" "$note"
+}
+
+# True when a folder in ~/Library/Caches holds com.apple.e5rt.e5bundlecache up to 3 levels down.
+# Folders right inside Caches use one search made at the start (CLEAN_E5RT); deeper ones search themselves.
+CLEAN_E5RT=""
+clean_holds_model_cache() {   # folder
+    local p="$1" e rest slashes old_ifs="$IFS"
+    case "${p#"$HOME/Library/Caches/"}" in
+        */*) [ -n "$(find "$p" -maxdepth 3 -name com.apple.e5rt.e5bundlecache -print 2> /dev/null | head -n 1)" ]; return ;;
+    esac
+    IFS="$NL"
+    for e in $CLEAN_E5RT; do
+        case "$e" in
+            "$p" | "$p"/*)
+                rest=${e#"$p"}; slashes=${rest//[!\/]/}
+                if [ "${#slashes}" -le 3 ]; then IFS="$old_ifs"; return 0; fi ;;
+        esac
+    done
+    IFS="$old_ifs"
+    return 1
 }
 
 # One row of the table.
@@ -2628,8 +2735,9 @@ clean_row() {   # section label rules pattern id
     case "$pat" in
         @GEN:*) "clean_gen_${pat#@GEN:}" "$sec" "$lab" "$on"; return 0 ;;
     esac
-    if [ -n "$run" ] && who=$(clean_guard_running "$run"); then clean_note_running "$who"; return 0; fi
-    p=$(clean_expand_tokens "$pat") || return 0
+    if [ -n "$run" ] && clean_guard_running "$run"; then clean_note_running "$CLEAN_WHO"; return 0; fi
+    clean_expand_tokens "$pat" || return 0
+    p=$CLEAN_EXP
     if [ -n "$minkb" ]; then
         [ "$(size_kb "${p%/*}")" -ge "$minkb" ] || return 0
     fi
@@ -2641,7 +2749,7 @@ clean_row() {   # section label rules pattern id
     fi
     while IFS= read -r m; do
         [ -n "$m" ] || continue
-        if [ -n "$skip" ] && clean_name_in "$(basename "$m")" "$skip"; then continue; fi
+        if [ -n "$skip" ] && clean_name_in "${m##*/}" "$skip"; then continue; fi
         if [ -n "$age" ] && [ "$CLEAN_AGE_DONE" = "0" ]; then older_than_days "$m" "$age" || continue; fi
         if [ "$notinuse" = "1" ] && grep -F -q -- "$m" <<< "$PS_CACHE"; then continue; fi
         clean_add "$sec" "$lab" "$m" "$on" "$admin"
@@ -2655,7 +2763,7 @@ clean_gen_usercaches() {   # section label on
     local c n who
     ss_glob "$HOME/Library/Caches/*" > "$SS_TMP/gen-caches.txt"
     while IFS= read -r c; do
-        n=$(basename "$c")
+        n=${c##*/}
         [ -L "$c" ] && continue
         clean_protected_name "$n" && continue
         clean_name_claimed "$n" "$CLAIM_CACHES" && continue
@@ -2668,7 +2776,7 @@ clean_gen_userlogs() {   # section label on
     local c n
     { ss_glob "$HOME/Library/Logs/*"; } > "$SS_TMP/gen-logs.txt"
     while IFS= read -r c; do
-        n=$(basename "$c")
+        n=${c##*/}
         [ -L "$c" ] && continue
         clean_name_claimed "$n" "$CLAIM_LOGS" && continue
         if [ "$n" = "DiagnosticReports" ]; then
@@ -2693,7 +2801,7 @@ clean_gen_containercaches() {   # section label on
     local c n f
     ss_glob "$HOME/Library/Containers/*" > "$SS_TMP/gen-cont.txt"
     while IFS= read -r c; do
-        n=$(basename "$c")
+        n=${c##*/}
         [ -L "$c" ] && continue
         clean_protected_name "$n" && continue
         clean_name_claimed "$n" "$CLAIM_CONT" && continue
@@ -2707,7 +2815,7 @@ clean_gen_groupcaches() {   # section label on
     local c n f sub
     ss_glob "$HOME/Library/Group Containers/*" > "$SS_TMP/gen-group.txt"
     while IFS= read -r c; do
-        n=$(basename "$c")
+        n=${c##*/}
         [ -L "$c" ] && continue
         clean_protected_name "$n" && continue
         clean_name_claimed "$n" "$CLAIM_GROUP" && continue
@@ -2724,7 +2832,7 @@ clean_gen_appsupportcaches() {   # section label on
     local c n f d marker
     ss_glob "$HOME/Library/Application Support/*" > "$SS_TMP/gen-asup.txt"
     while IFS= read -r c; do
-        n=$(basename "$c")
+        n=${c##*/}
         [ -d "$c" ] && [ ! -L "$c" ] || continue
         clean_protected_name "$n" && continue
         clean_name_claimed "$n" "$CLAIM_ASUP" && continue
@@ -2751,22 +2859,23 @@ clean_installed_ids() {
         "$SYS/usr/local/Caskroom" "$HOME/Library/Application Support/Setapp/Applications"; do
         [ -d "$root" ] && find "$root" -maxdepth 3 -name '*.app' -prune -print 2> /dev/null >> "$SS_TMP/apps-found.txt"
     done
+    : > "$SS_TMP/apps-plists.txt"
     while IFS= read -r a; do
         pl="$a/Contents/Info.plist"
         [ -f "$pl" ] || pl="$a/Info.plist"
         if [ -f "$pl" ]; then
             [ -r "$pl" ] || { fail=1; continue; }
-            id=$(plist_value "$pl" CFBundleIdentifier)
-            [ -n "$id" ] && printf '%s\n' "$id"
+            printf '%s\n' "$pl" >> "$SS_TMP/apps-plists.txt"
         fi
-        ss_glob "$a/Wrapper/*.app/Info.plist" | while IFS= read -r pl; do plist_value "$pl" CFBundleIdentifier; done
+        ss_glob "$a/Wrapper/*.app/Info.plist" >> "$SS_TMP/apps-plists.txt"
     done < "$SS_TMP/apps-found.txt"
+    par_plist_ids "$SS_TMP/apps-plists.txt" | cut -f2-
     cut -f1 "$CLEAN_RUNNING" 2> /dev/null
     [ "$fail" = "0" ]
 }
 
 clean_id_installed() {   # id
-    awk -v x="$(printf '%s' "$1" | tr 'A-Z' 'a-z')" 'BEGIN { f = 1 }
+    awk -v x="$1" 'BEGIN { x = tolower(x); f = 1 }
         { i = tolower($0); if (i != "" && (i == x || index(x, i ".") == 1 || index(i, x ".") == 1)) { f = 0; exit } }
         END { exit f }' "$SS_TMP/installed-ids.txt"
 }
@@ -2775,9 +2884,12 @@ clean_id_installed() {   # id
 clean_is_orphan() {   # id path
     local id="$1" p="$2" out
     case "$id" in "" | *[\'\"\\]* | *" "*) return 1 ;; esac
-    case "$(printf '%s' "$id" | tr 'A-Z' 'a-z')" in
-        *1password* | *keychain* | *bitwarden* | *lastpass* | *keepass* | *dashlane* | *enpass* | *ssh* | *gpg* | *gnupg*) return 1 ;;
+    shopt -s nocasematch
+    case "$id" in
+        *1password* | *keychain* | *bitwarden* | *lastpass* | *keepass* | *dashlane* | *enpass* | *ssh* | *gpg* | *gnupg*)
+            shopt -u nocasematch; return 1 ;;
     esac
+    shopt -u nocasematch
     clean_protected_name "$id" && return 1
     clean_id_installed "$id" && return 1
     older_than_days "$p" 30 || return 1
@@ -2793,15 +2905,18 @@ clean_is_orphan() {   # id path
 cand_has() { awk -F'\t' -v p="$1" '$6 == p { f = 1; exit } END { exit !f }' "$CAND"; }
 
 clean_vendor_protected() {   # name
-    case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in
+    local hit=1
+    shopt -s nocasematch   # (the names below are lower case)
+    case "$1" in
         *mdm* | *jamf* | *crowdstrike* | *sentinel* | *carbonblack* | *defender* | *eset* | *sophos* | *littlesnitch* | \
             *tailscale* | *wireguard* | *protonvpn* | *nordvpn* | *mullvad* | *surge* | *clash* | *mihomo* | *puppet* | \
             *santa* | *objective-see* | *kandji* | *mosyle* | *addigy* | *intune* | *malwarebytes* | *avast* | *avg* | \
             *kaspersky* | *intego* | *trendmicro* | *alibaba.security* | *teamviewer* | *paloaltonetworks* | *cisco* | \
             *symantec* | *broadcom* | *com.microsoft.autoupdate* | homebrew.mxcl.* | sh.brew.* | us.zoom.* | *docker* | \
-            *wireshark* | *sogou* | *macpaw* | *vpn*) return 0 ;;
+            *wireshark* | *sogou* | *macpaw* | *vpn*) hit=0 ;;
     esac
-    return 1
+    shopt -u nocasematch
+    return $hit
 }
 
 # The name to show for files a deleted app left behind: "com.goneapp.main" -> "Goneapp".
@@ -2839,7 +2954,7 @@ clean_gen_orphans() {   # section label on [byapp]
     while IFS= read -r f; do
         [ -L "$f" ] && continue
         cand_has "$f" && continue                     # already offered by another row
-        id=$(basename "$f"); id=${id%.savedState}; id=${id%.binarycookies}; id=${id%.plist}
+        id=${f##*/}; id=${id%.savedState}; id=${id%.binarycookies}; id=${id%.plist}
         clean_is_orphan "$id" "$f" || continue
         l="$lab"
         [ "$byapp" = "1" ] && l=$(orphan_vendor "$id")
@@ -2951,6 +3066,7 @@ cmd_clean() {
     ui_notify "Looking for caches, logs and leftovers (this can take a minute)..."
     cand_reset
     clean_prepare
+    CAND_LATER=1   # sizes are measured together at the end (cand_finalize), several at a time
     local sec lab rules pat rid last="" secno=0
     while IFS='|' read -r sec lab rules pat rid <&3; do
         case "$sec" in "" | "#"*) continue ;; esac
@@ -3923,6 +4039,7 @@ api_scan() {   # kind [app paths, for uninstall]
             [ $# -gt 0 ] || api_fail "No app was chosen."
             list_apps
             cand_reset
+            CAND_LATER=1
             for a in "$@"; do
                 case "$a" in ?*/) a="${a%/}" ;; esac
                 if ! AP="$a" awk -F'\t' '$3 == ENVIRON["AP"] { f = 1 } END { exit !f }' "$APPS_LIST"; then
@@ -3945,6 +4062,7 @@ api_scan() {   # kind [app paths, for uninstall]
             # Files left behind by apps you deleted earlier (one row per app maker, all unticked).
             cand_reset
             clean_prepare
+            CAND_LATER=1
             clean_gen_orphans "Leftovers of deleted apps" "Leftovers of deleted apps" 0 1
             [ "$ORPHANS_UNSURE" = "1" ] && api_note "SweeperA could not read every installed app, so it did not guess any leftovers. Giving SweeperA Full Disk Access can help."
             cand_finalize
@@ -3967,11 +4085,10 @@ api_apply() {   # kind group-ids (like 1,2,5)
         api_fail "This list is more than an hour old. Please scan again so it is up to date."
     fi
     { cp "$dir/candidates.tsv" "$CAND" && cp "$dir/groups.tsv" "$CAND_GROUPS"; } 2> /dev/null || api_fail "Could not read the last scan."
-    : > "$SEL"
-    for g in $(printf '%s' "$ids" | tr ',' ' '); do
-        is_number "$g" || continue
-        awk -F'\t' -v g="$g" '$1 == g { f = 1 } END { exit !f }' "$CAND_GROUPS" && printf '%s\n' "$g" >> "$SEL"
-    done
+    # Keep only numbers that are real groups of this scan (one awk for all of them).
+    printf '%s\n' "$ids" | tr ', \t' '\n\n\n' |
+        awk -F'\t' 'pass == 1 { ok[$1 + 0] = 1; next } /^[0-9]+$/ && (($1 + 0) in ok) { print $1 }' \
+            pass=1 "$CAND_GROUPS" pass=2 - > "$SEL" 2> /dev/null
     [ -s "$SEL" ] || api_fail "Nothing is ticked, so nothing was changed."
     LC_ALL=C sort -u -n -o "$SEL" "$SEL"
     review_and_trash "$cmd" "SweeperA" || api_fail "Stopped. Nothing was changed."
@@ -4095,16 +4212,25 @@ api_apps() {
     local nm id p kb run last list
     list_apps measure
     ps_refresh
+    # When each app was last opened (Spotlight), read for several apps at a time: "path<TAB>date".
+    : > "$SS_TMP/apps-used.tsv"
+    if [ "$SS_TEST" != "1" ] && command -v mdls > /dev/null 2>&1; then
+        cut -f3 "$APPS_LIST" > "$SS_TMP/apps-paths.txt"
+        if [ -s "$SS_TMP/apps-paths.txt" ]; then
+            tr '\n' '\0' < "$SS_TMP/apps-paths.txt" | xargs -0 -n 1 -P "$SS_JOBS" /bin/sh -c \
+                'v=$(mdls -raw -name kMDItemLastUsedDate "$0" 2> /dev/null | cut -c1-10); printf "%s\t%s\n" "$0" "$v"' \
+                2> /dev/null > "$SS_TMP/apps-used.tsv"
+        fi
+    fi
     while IFS="$TAB" read -r nm id p kb; do
         run=0
         app_running "$nm" && run=1
-        last=""
-        if [ "$SS_TEST" != "1" ] && command -v mdls > /dev/null 2>&1; then
-            last=$(mdls -raw -name kMDItemLastUsedDate "$p" 2> /dev/null | cut -c1-10)
-            case "$last" in [12][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]) ;; *) last="" ;; esac
-        fi
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$nm" "$id" "$p" "${kb:-0}" "$run" "$last"
-    done < "$APPS_LIST" > "$SS_TMP/apps-api.tsv"
+        printf '%s\t%s\t%s\t%s\t%s\n' "$nm" "$id" "$p" "${kb:-0}" "$run"
+    done < "$APPS_LIST" > "$SS_TMP/apps-run.tsv"
+    # Add the date (only a real "YYYY-MM-DD" one) as the 6th column.
+    awk -F'\t' 'pass == 1 { d[$1] = $2; next }
+        { l = d[$3]; if (l !~ /^[12][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]$/) l = ""; print $0 "\t" l }' \
+        pass=1 "$SS_TMP/apps-used.tsv" pass=2 "$SS_TMP/apps-run.tsv" > "$SS_TMP/apps-api.tsv"
     list=$(jawk '{ o = "{\"name\":" js($1) ",\"id\":" js($2) ",\"path\":" js($3) ",\"pretty\":" js(pp($3))
           o = o ",\"kb\":" sprintf("%.0f", $4) ",\"running\":" ($5 == 1 ? "true" : "false") ",\"lastUsed\":" js($6) "}"
           a = a (NR > 1 ? "," : "") o }
